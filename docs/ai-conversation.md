@@ -263,7 +263,7 @@ The final checks passed: reinitializing the development database leaves its file
 The README now has initialization and test commands, and the database guide explains the relationships and stock model. I’m updating the conversation transcript with this step and the final result.
 
 
-## 15. Assistant (final response)
+## 15. Assistant (2026-11-27T15:16:55.278Z)
 
 The database is implemented and tested, with your eight proposed tables.
 
@@ -291,3 +291,136 @@ Read the [database guide](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/
 **Images:** all 20 products currently use labelled local placeholders because suitable artwork reuse permission was not verified. The [image manifest](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/image-sources.md) documents the sources investigated.
 
 The [full conversation transcript](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/ai-conversation.md) includes this step. No marketplace endpoints or frontend pages were added.
+
+## 16. User (2026-11-27T15:22:22.366Z)
+
+The database is now implemented and tested. Let's move on to the REST API.
+
+
+
+For this step, I want to implement the public read-only endpoints that will provide data to the frontend.
+
+
+
+Create the following endpoints:
+
+- GET /api/products — product catalog.
+- GET /api/products/{id} — individual product details.
+- GET /api/products/{id}/offers — available seller offers for a product.
+- GET /api/filters — available filter options.
+- GET /api/homepage/banners — homepage banners.
+- GET /api/homepage/best-sellers — products ranked by sales count.
+- GET /api/homepage/deals — products ranked by discount.
+
+The product catalog endpoint should support:
+
+- Filtering by platform, region, product type, genre and price range.
+- Sorting by price, popularity and name.
+- Combining multiple filters.
+- Searching by full or partial product name.
+- Pagination.
+
+We will improve search with typo tolerance in a later step.
+
+
+
+For each product, return its lowest available offer price, original price, discount, image path and relevant product details.
+
+
+
+Only offers with available digital keys should be considered purchasable. Never expose the actual digital key codes through public endpoints.
+
+
+
+Each homepage section must have its own backend data retrieval logic. All dynamic homepage content should come from the database.
+
+
+
+Use prepared SQL statements, validate query parameters and return appropriate HTTP status codes and consistent JSON responses.
+
+
+
+Keep the PHP implementation simple and organized. Reuse existing database connection logic and avoid unnecessary dependencies.
+
+
+
+Test all endpoints, including combined filters, sorting, empty results, invalid parameters and unavailable products or offers.
+
+
+
+Update the documentation with endpoint descriptions and example requests.
+
+
+
+Do not implement authentication, checkout or frontend marketplace pages yet.
+
+
+
+Explain the important implementation decisions and continue preserving our full conversation history.
+
+
+## 17. Assistant (2026-11-27T15:22:27.701Z)
+
+I’ll review the database code, then add the read-only API with shared response and validation helpers. I’ll keep each homepage section’s retrieval logic separate and test that catalog prices and offers reflect available keys without exposing key codes.
+
+
+## 18. Assistant (2026-11-27T15:24:16.863Z)
+
+I’ll keep sold-out products visible with `is_available: false` and no current price; their offers endpoint will return an empty list. Best sellers and deals will include only purchasable products.
+
+Price filters will use integer cents and each product’s lowest available price. Responses will put results under `data` and pagination under `meta`. Search will match literal name fragments case-insensitively, including `RAGNARÖK`; typo tolerance remains for the next step.
+
+
+## 19. Assistant (2026-11-27T15:27:50.604Z)
+
+All seven endpoints are responding. Catalog and product prices use the same availability rule as the offers endpoint, so an inactive offer or one with no unsold keys cannot set the displayed price.
+
+I’ve added separate retrieval functions for banners, best sellers and deals. Next I’ll test stock changes, pagination, combined filters and error responses against isolated test data.
+
+
+## 20. Assistant (2026-11-27T15:30:32.994Z)
+
+The first API test pass succeeded, including real HTTP requests. It covers combined filters, all six sort options, pagination, empty results and invalid parameters.
+
+The stock tests also pass: selling out the cheapest offer raises the displayed price, while selling out the product leaves its details accessible but removes it from homepage lists. I’ll finish the edge cases and documentation, then check that the existing setup screen still works.
+
+
+## 21. Assistant (2026-11-27T15:33:55.905Z)
+
+The edge-case checks passed: invalid UTF-8, duplicate query parameters, query arrays and unsupported methods return JSON errors. Server failures return safe messages without SQL or exception details.
+
+The setup screen also works with the new `data` response envelope. Its health-response reader is the only frontend change. I’m finishing the documentation review and transcript export.
+
+
+## 22. Assistant (final response)
+
+All seven public read-only endpoints are implemented and tested.
+
+The catalog supports combined filters, integer-cent price ranges, six sort options, literal full/partial name search and pagination. Products include their lowest purchasable price, original price, discount, image path and availability.
+
+Important decisions:
+
+- Only active offers with unsold keys affect prices or appear in offer lists. Public responses never include key codes or key IDs.
+- Sold-out products remain readable with null current prices and an empty offers list; homepage product sections exclude them.
+- Banners, best sellers and deals each have independent database retrieval logic.
+- Queries bind request values through prepared statements. Validation rejects unsupported parameters and invalid values. Success responses use `data`, pagination uses `meta`, and failures use `error`.
+
+Try this with PHP running:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8000/api/products?platform=Steam&region=Global&sort=price_asc'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/homepage/deals?limit=4'
+```
+
+Run the tests:
+
+```powershell
+php backend/tests/api.php http://127.0.0.1:8000
+php backend/tests/database.php
+```
+
+**Verified:** 87 API checks, database tests, PHP syntax checks, frontend lint/build and the existing setup screen. The development database stayed unchanged.
+
+The [API guide](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/api.md) documents every endpoint, parameter, response and status code. The [README](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/README.md) and [conversation history](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/ai-conversation.md) are updated.
+
+The existing health reader was adapted to the common response envelope. Authentication, checkout, typo tolerance and marketplace frontend pages remain for later steps.

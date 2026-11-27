@@ -2,7 +2,7 @@
 
 A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. Deadline: December 1, 2026.
 
-The current milestone is **database design and demo data**. React/PHP communication still uses the setup health check; marketplace endpoints and pages will be added in later steps.
+The current milestone is the **public read-only REST API**. Catalog, product details, offers, filters and three independent homepage data endpoints are implemented. The React UI still shows the setup health check; marketplace pages, authentication and checkout come later.
 
 The assignment prioritizes a few well-implemented features. Each future homepage section must fetch its content from its own backend service or data source; product and banner content must not be hardcoded into React. See [the database design](docs/database.md) for the proposed section sources.
 
@@ -63,7 +63,7 @@ Dependencies are already installed on this computer. After cloning elsewhere, ru
 
 ## Set up another computer
 
-Install [Node.js 24 LTS](https://nodejs.org/en/download/), [PHP 8.4](https://www.php.net/downloads.php) and [Git](https://git-scm.com/downloads), then make their commands available on PATH. The helper script also works with tools already on PATH. The ignored `.tools` directory is specific to this computer and will not be included in a clone.
+Install [Node.js 24 LTS](https://nodejs.org/en/download/), [PHP 8.4 or newer](https://www.php.net/downloads.php) and [Git](https://git-scm.com/downloads), then make their commands available on PATH. PHP 8.4+ is required for the built-in SQLite PDO subclass used by the connection. The helper script also works with tools already on PATH. The ignored `.tools` directory is specific to this computer and will not be included in a clone.
 
 On Windows, create a `php.ini` in your PHP directory with these settings, using the actual absolute path to its `ext` directory:
 
@@ -95,14 +95,27 @@ frontend/                      React application and its npm dependencies
     api/health.js              Calls the API and checks the response
     pages/SetupPage.jsx        Loading, success, failure and retry interface
 backend/
-  public/index.php             API entry point and minimal request routing
-  src/database.php             Opens SQLite through PDO; enables foreign keys
+  public/index.php             HTTP entry point; opens a read-only API connection
+  src/
+    database.php               PDO connection, foreign keys and literal Unicode search
+    api.php                    Route matching and service dispatch
+    http.php                   JSON responses and error handling
+    validation.php             Query parsing and parameter validation
+    queries.php                Prepared queries and shared availability/pricing SQL
+    services/
+      products.php             Catalog, product details and available offers
+      filters.php              Database-derived filter options
+      homepage/
+        banners.php            Independent active-banner retrieval
+        best-sellers.php       Independent available-product sales ranking
+        deals.php              Independent available-product discount ranking
   database/
     schema.sql                 Eight tables, constraints and indexes
     seed.sql                   Repeatable catalog, offers, keys and banner data
     initialize.php             Runs both SQL files in one transaction
     generate-placeholders.php  Recreates missing original SVG placeholders
   tests/database.php           Isolated relationship and initialization tests
+  tests/api.php                Isolated endpoint tests and optional HTTP checks
   storage/.gitkeep             Keeps the storage folder in Git
   storage/app.sqlite           Local database; ignored by Git and outside public/
 frontend/public/images/        Committed local product and banner placeholders
@@ -113,6 +126,7 @@ docs/
   ai-conversation.md           Submission conversation history
   database.md                  Schema, relationships, choices and verification
   image-sources.md             Asset manifest and source/permission notes
+  api.md                       Endpoint contract, examples and API decisions
 AGENTS.md                      Instructions for incremental work and history upkeep
 .gitignore                     Excludes dependencies, builds, tools and local data
 .gitattributes                 Existing Git line-ending normalization
@@ -129,9 +143,11 @@ AGENTS.md                      Instructions for incremental work and history upk
 
 ```json
 {
-  "status": "ok",
-  "message": "React and PHP are connected.",
-  "database": { "driver": "sqlite", "status": "connected" }
+  "data": {
+    "status": "ok",
+    "message": "React and PHP are connected.",
+    "database": { "driver": "sqlite", "status": "connected" }
+  }
 }
 ```
 
@@ -139,7 +155,7 @@ AGENTS.md                      Instructions for incremental work and history upk
 
 Only `backend/public/` is web-accessible on the PHP server. Database files, SQL, CLI scripts and private PHP source live outside it. The initialized SQLite database contains the catalog described below; users and orders start empty.
 
-The UI uses a small purple setup screen as a starting point. The marketplace design, banners, catalog, search, offers, cart, checkout, accounts and order history are deliberately deferred until requested.
+The health response uses the same `data` envelope as the new endpoints; the existing frontend health helper unwraps it. The UI remains a small purple setup screen. Marketplace pages, typo-tolerant search, cart, checkout, accounts and order history are deferred until requested.
 
 ## Initialize and test the database
 
@@ -162,7 +178,43 @@ All **20 product images are temporary original SVG placeholders**, stored locall
 php backend/database/generate-placeholders.php
 ```
 
-The files are already generated and included as source assets to commit. No image download or generation step is required after cloning a commit containing them. Marketplace API endpoints and frontend pages are not included in this database milestone.
+The files are already generated and included as source assets. No image download or generation step is required after cloning a commit containing them. The read-only endpoints now use the database; marketplace frontend pages remain deferred.
+
+## Public REST API
+
+All endpoints are **GET only**. Successful responses use `data`; catalog pagination uses `meta`; failures use `error` with a code and message. Prices and price-range parameters are integer EUR cents.
+
+| Endpoint | Data |
+| --- | --- |
+| `/api/products` | Filterable, searchable, sortable and paginated catalog |
+| `/api/products/{id}` | Product details, lowest available price and discount |
+| `/api/products/{id}/offers` | Active in-stock offers with seller names and ratings |
+| `/api/filters` | Database-derived platform, region, type, genre and price options |
+| `/api/homepage/banners` | Active database banner content and display order |
+| `/api/homepage/best-sellers` | Purchasable products ranked by sales count |
+| `/api/homepage/deals` | Purchasable products ranked by percentage discount |
+
+Examples with PHP running:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8000/api/products?sort=price_asc&page=1&per_page=6'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/products?platform=Steam&region=Global&type=game&genre=Action%20RPG&min_price_cents=4000&max_price_cents=5000&q=cyber'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/products/1/offers'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/homepage/deals?limit=4'
+```
+
+Catalog filters combine with AND. Search matches full/partial names case-insensitively, including Unicode; typos are not corrected yet. Sort values are `price_asc`, `price_desc`, `popularity_asc`, `popularity_desc`, `name_asc` and `name_desc`; default is `popularity_desc`. Pagination defaults to page 1 and 12 products per page. Homepage limits default to 8, with a maximum of 20.
+
+Only active offers with an unsold key are purchasable or used for prices. Sold-out products remain readable with `is_available: false` and null current prices; their offers list is empty and homepage product sections exclude them. Digital key codes and IDs are never returned. Each homepage section has its own retrieval function, sharing only the availability/pricing helper.
+
+Run the isolated API tests; optionally add the live server URL for HTTP checks:
+
+```powershell
+php backend/tests/api.php
+php backend/tests/api.php http://127.0.0.1:8000
+```
+
+See [docs/api.md](docs/api.md) for all parameters, response examples, error status codes, availability rules and implementation decisions. These endpoints add no authentication, checkout or marketplace frontend pages.
 
 ## Development checks
 
@@ -172,6 +224,7 @@ From the repository root, after loading the development environment:
 php -l backend/public/index.php
 php -l backend/src/database.php
 php backend/tests/database.php
+php backend/tests/api.php
 Invoke-RestMethod http://127.0.0.1:8000/api/health
 Invoke-RestMethod http://127.0.0.1:5173/api/health
 cd frontend

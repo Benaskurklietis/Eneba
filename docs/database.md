@@ -1,6 +1,6 @@
 # Database design
 
-This milestone implements the SQLite schema and repeatable demo data. It adds no marketplace endpoints or frontend pages. The existing health endpoint still works.
+This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints that now use it are documented in [api.md](api.md). Marketplace frontend pages, authentication and checkout remain deferred.
 
 ## Relationships
 
@@ -128,14 +128,14 @@ The PHP test script uses isolated in-memory databases. It checks exact titles an
 
 A purchase fixture exercises password hashing, sold inventory and historical snapshots. Repeated initialization must leave a full snapshot of every row unchanged, including custom data and edited fields. A conflicting seed fixture proves that initialization rolls back earlier inserts and preserves pre-existing rows. None of these fixtures are added to `backend/storage/app.sqlite`.
 
-## Later homepage services
+## Homepage services
 
-The clarified requirement is that every homepage section gets its content through its own backend service or data source. These are the intended sources, not implemented endpoints:
+Every homepage section gets its content through its own retrieval service and endpoint:
 
-| Future service | Database source |
+| Service / endpoint | Database source |
 | --- | --- |
-| Banner service | Active `banners`, ordered by `sort_order` and ID |
-| Best-seller service | `products.sales_count`, joined to available active offers |
-| Deals service | Original product prices compared with minimum available active offer prices |
+| `/api/homepage/banners` | Active `banners`, ordered by `sort_order` and ID |
+| `/api/homepage/best-sellers` | `products.sales_count`, joined to available active offers |
+| `/api/homepage/deals` | Original product prices compared with minimum available active offer prices |
 
-These services can share one SQLite database while serving their sections independently. The React homepage must fetch the content; it must not contain embedded product/banner arrays. Authentication, search, checkout and catalog endpoints will be implemented and tested in later steps.
+These services share one SQLite database while serving their sections independently. The future React homepage must fetch the content; it must not contain embedded product/banner arrays. The read-only catalog and literal name search are implemented. Authentication, typo-tolerant search, checkout and marketplace pages will be implemented and tested in later steps.
