@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480" role="img" aria-labelledby="title">
+  <title id="title">Original geometric banner placeholder</title>
+  <rect width="1440" height="480" fill="#20113e"/>
+  <circle cx="1200" cy="230" r="330" fill="#4e287c"/>
+  <circle cx="1200" cy="230" r="210" fill="none" stroke="#fae281" stroke-width="8"/>
+  <path d="M870 360 L1060 170 L1250 360" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="12"/>
+</svg>

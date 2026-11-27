@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img" aria-labelledby="title description">
+  <title id="title">Temporary placeholder: Gran Turismo 7</title>
+  <desc id="description">Original geometric demo artwork. This is not an official game cover or redeemable gift card.</desc>
+  <rect width="480" height="640" fill="hsl(158, 40%, 16%)"/>
+  <circle cx="370" cy="150" r="180" fill="hsl(158, 55%, 35%)"/>
+  <circle cx="370" cy="150" r="110" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+  <path d="M32 230 L150 112 L268 230" fill="none" stroke="#fae281" stroke-width="12"/>
+  <g font-family="system-ui, sans-serif" fill="#ffffff">
+    <text x="32" y="55" font-size="18" letter-spacing="2">VIDEO GAME</text>
+    <text font-size="30" font-weight="700"><tspan x="32" y="350">Gran Turismo 7</tspan></text>
+    <text x="32" y="577" font-size="17" fill="#fae281">TEMPORARY PLACEHOLDER</text>
+    <text x="32" y="608" font-size="15">Demo only · No official artwork</text>
+  </g>
+</svg>

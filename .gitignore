@@ -1,4 +1,9 @@
 # Logs
+.tools/
+.artifacts/
+backend/storage/*.sqlite*
+backend/storage/*.db*
+
 logs
 *.log
 npm-debug.log*
