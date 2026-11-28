@@ -2,7 +2,7 @@
 
 A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. Deadline: December 1, 2026.
 
-The current milestone is the **shared frontend layout and API-driven homepage**. It includes a header/search form, navigation, footer, reusable product cards, database-backed promotions, Best Sellers and Deals. Store, product, account, cart and checkout routes are clearly labelled placeholders; their full functionality comes later. The public read-only API and deployment script remain available.
+The current milestone is the **Store catalog and typo-tolerant search**. The homepage and Store share the header, footer and product cards. The Store supports backend filtering, sorting, search and pagination, with its applied state preserved in the URL. Product details, accounts, cart and checkout remain clearly labelled placeholders.
 
 The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
 
@@ -93,16 +93,20 @@ frontend/                      React application and its npm dependencies
     App.jsx                    Shared layout, homepage and placeholder routes
     index.css                  Colors, spacing, typography and responsive styles
     api/client.js              Fetches collection data from the API envelope
-    hooks/useCollection.js     Independent loading/error/retry lifecycle
+    hooks/useCollection.js     Independent homepage loading/error/retry lifecycle
+    hooks/useApiResource.js    URL-specific API requests, cancellation and retry
     components/                Header, footer, logo, icons, cards and section states
       homepage/                Banner and reusable product sections
+      store/                   Sidebar filters, price form and pagination
     pages/HomePage.jsx         Composes the three independent homepage requests
+    pages/StorePage.jsx        URL-driven backend catalog and filter controls
     pages/PlaceholderPage.jsx  Future-feature and missing-route views
 backend/
   public/index.php             HTTP entry point; opens a read-only API connection
   public/.htaccess             Apache API routing and React Router fallback
   src/
-    database.php               PDO connection, foreign keys and literal Unicode search
+    database.php               PDO connection, foreign keys and registered search scoring
+    search.php                 Exact, partial and bounded fuzzy name matching
     api.php                    Route matching and service dispatch
     http.php                   JSON responses and error handling
     validation.php             Query parsing and parameter validation
@@ -135,6 +139,7 @@ docs/
   image-sources.md             Asset manifest and source/permission notes
   api.md                       Endpoint contract, examples and API decisions
   frontend.md                  Layout, components, routes and frontend verification
+  store.md                     URL state, filters, search ranking and Store verification
 AGENTS.md                      Instructions for incremental work and history upkeep
 .gitignore                     Excludes dependencies, builds, tools and local data
 .gitattributes                 Existing Git line-ending normalization
@@ -165,7 +170,21 @@ The temporary setup page and its frontend health reader were removed. The health
 
 Only `backend/public/` is web-accessible on the PHP server. Database files, SQL, CLI scripts and private PHP source live outside it. The initialized SQLite database contains the catalog described below; users and orders start empty.
 
-The frontend uses React Router's shared layout for the header/footer. Product cards navigate to `/products/{id}`. Submitting search navigates to `/store?q=...`; it does not fetch catalog results yet. Plain CSS variables define the purple/yellow visual style and responsive grid. See [docs/frontend.md](docs/frontend.md) for details. Full store/product pages, typo-tolerant search, cart, checkout, accounts and order history remain deferred.
+The frontend uses React Router's shared layout for the header/footer. Product cards navigate to `/products/{id}` (currently a placeholder). Submitting search navigates to `/store?q=...`, and the Store fetches matching products. When already on the Store, header search preserves selected filters and sort while resetting the page. Plain CSS variables define the purple/yellow visual style and responsive grids. Full product details, cart, checkout, accounts and order history remain deferred.
+
+## Store and search
+
+Open `/store` or use the header, platform navigation, gift-card links or homepage **View all** links. The Store uses `/api/products` for results and `/api/filters` for its sidebar options. All filtering, search ranking, sorting and pagination run on the backend. See [docs/store.md](docs/store.md) for the full behavior and implementation decisions.
+
+- Select platform, region, product type and genre in the left sidebar; mobile screens have a **Show filters** toggle.
+- Enter a price range in euros and click **Apply price**. Values convert exactly to integer cents in the URL/API, accepting a decimal point or comma. Invalid ranges leave the applied URL/results unchanged.
+- Applied search, filters, sort, page and optional page size live in the URL. Refresh and browser back/forward restore them. Filter/sort/search changes reset to page one.
+- **Clear filters** resets the catalog URL, including the query and sort. **Clear search** removes only the search term while retaining other filters.
+- Backend search prioritizes exact names, then literal partial names, then conservative one/two-edit fuzzy matches. `cyberpnk` finds Cyberpunk 2077; `minecrft` finds Minecraft. Search relevance precedes the selected sort, and numeric terms are not corrected to a different game edition.
+- **Deals** links use `sort=discount`, which returns purchasable products with positive discounts in percentage-discount order. Other sorts cover ascending/descending price, popularity and name.
+- Loading, empty, invalid-URL and network-error states provide recovery controls. Filter options and catalog requests fail/retry independently; outdated requests cannot replace results for a newer URL.
+
+Discount badges now round to **whole percentages for display only**. API discount values, money in cents and discount ordering are unchanged.
 
 ## Initialize and test the database
 
@@ -188,7 +207,7 @@ All **20 product images are temporary original SVG placeholders**, stored locall
 php backend/database/generate-placeholders.php
 ```
 
-The files are already generated and included as source assets. No image download or generation step is required after cloning a commit containing them. Both the read-only endpoints and the homepage use this data; full store/product pages remain deferred.
+The files are already generated and included as source assets. No image download or generation step is required after cloning a commit containing them. Both the homepage and Store use the data/images; full product-detail pages remain deferred.
 
 ## Public REST API
 
@@ -213,7 +232,7 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/products/1/offers'
 Invoke-RestMethod 'http://127.0.0.1:8000/api/homepage/deals?limit=4'
 ```
 
-Catalog filters combine with AND. Search matches full/partial names case-insensitively, including Unicode; typos are not corrected yet. Sort values are `price_asc`, `price_desc`, `popularity_asc`, `popularity_desc`, `name_asc` and `name_desc`; default is `popularity_desc`. Pagination defaults to page 1 and 12 products per page. Homepage limits default to 8, with a maximum of 20.
+Catalog filters combine with AND. Search supports case-insensitive literal full/partial names plus bounded typo tolerance. Sort values are `price_asc`, `price_desc`, `popularity_asc`, `popularity_desc`, `name_asc`, `name_desc` and `discount`; default is `popularity_desc`. With search, relevance precedes the chosen sort. Pagination defaults to page 1 and 12 products per page. Homepage limits default to 8, with a maximum of 20.
 
 Only active offers with an unsold key are purchasable or used for prices. Sold-out products remain readable with `is_available: false` and null current prices; their offers list is empty and homepage product sections exclude them. Digital key codes and IDs are never returned. Each homepage section has its own retrieval function, sharing only the availability/pricing helper.
 
@@ -224,7 +243,7 @@ php backend/tests/api.php
 php backend/tests/api.php http://127.0.0.1:8000
 ```
 
-See [docs/api.md](docs/api.md) for all parameters, response examples, error status codes, availability rules and implementation decisions. The homepage consumes the three section endpoints. Authentication, checkout and full store/product functionality are not implemented yet.
+See [docs/api.md](docs/api.md) for all parameters, response examples, error status codes, availability rules and implementation decisions. The homepage and Store consume these read-only endpoints. Authentication, checkout and full product details are not implemented yet.
 
 ## Development checks
 
@@ -246,7 +265,7 @@ Both API calls need the PHP server running; the second also needs Vite. They sho
 
 For a manual failure/recovery check, stop PHP and reload the homepage. Confirm each section shows an error, restart PHP and use each section's **Try again** button. For empty states, temporarily mock an individual section's response as `{"data": []}` in browser tooling rather than deleting database rows. Browser checks exercised each section's loading/empty/error/retry states independently, desktop/mobile layouts, navigation, search URLs and the production build.
 
-The API HTTP tests use `http_get_last_response_headers()` instead of the variable deprecated in PHP 8.5. This function is available in PHP 8.4+, so both supported environments work. The full API suite passed under PHP 8.4.28 and a temporary PHP 8.5.13 runtime without diagnostics. See [PHP's function documentation](https://www.php.net/manual/en/function.http-get-last-response-headers.php).
+The API HTTP tests use `http_get_last_response_headers()` instead of the variable deprecated in PHP 8.5. This function is available in PHP 8.4+, so both supported environments work. All 105 current API checks passed under PHP 8.4.28 and a temporary PHP 8.5.13 runtime without diagnostics. See [PHP's function documentation](https://www.php.net/manual/en/function.http-get-last-response-headers.php). Store browser checks cover combined filters, all sorts, pagination, partial/fuzzy search, URL navigation, independent request failures, stale-response cancellation and layouts from 320px to 1440px, in development and production builds.
 
 ## Conversation history for submission
 
@@ -350,7 +369,7 @@ The tracked `.htaccess` is already present after cloning; no manual routing file
 - Open [the public application](https://benasmarketplace.alwaysdata.net) and confirm the banners, Best Sellers and Deals load after updating.
 - Open [/api/health](https://benasmarketplace.alwaysdata.net/api/health) and [/api/products?per_page=1](https://benasmarketplace.alwaysdata.net/api/products?per_page=1); both should return JSON.
 - Open [/api/missing](https://benasmarketplace.alwaysdata.net/api/missing); it should return JSON with HTTP 404, rather than React HTML.
-- Open and refresh [/store?q=cyberpunk](https://benasmarketplace.alwaysdata.net/store?q=cyberpunk); React should display the store placeholder and preserve the search text. Check a product card, login and cart link as well.
+- Open and refresh [/store?q=cyberpnk](https://benasmarketplace.alwaysdata.net/store?q=cyberpnk); the Store should preserve the search text and return Cyberpunk 2077. Try a filter and browser back/forward navigation. Product details, login and cart links still lead to placeholders.
 - Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
 
 For the existing API suite's optional HTTP checks against the public server:

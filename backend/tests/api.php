@@ -103,9 +103,27 @@ try {
     }
     apiCheck(productIds(catalog($database, ['q' => 'RAGNARÖK'])['data']) === [13], 'Unicode case-insensitive product search');
     apiCheck(productIds(catalog($database, ['q' => "Baldur's Gate"])['data']) === [7], 'apostrophes in names are safely bound');
-    foreach (['%', '_', '.*', "' OR 1=1 --", 'cyberpnuk', 'no-such-title'] as $search) {
-        apiCheck(catalog($database, ['q' => $search])['data'] === [], 'wildcards, SQL text and misspellings remain literal: ' . $search);
+    foreach (['%', '_', '.*', "' OR 1=1 --", 'no-such-title', 'cyber%'] as $search) {
+        apiCheck(catalog($database, ['q' => $search])['data'] === [], 'wildcards and SQL text remain literal: ' . $search);
     }
+    foreach (['cyberpnk' => 1, 'cyberpnuk' => 1, 'minecrft' => 12, 'stardw' => 9, 'cyberpnk 2077' => 1, 'cyberpunk2077' => 1, 'elden rng' => 4] as $search => $id) {
+        apiCheck(productIds(catalog($database, ['q' => $search])['data']) === [$id], 'bounded typo tolerance: ' . $search);
+    }
+    apiCheck(catalog($database, ['q' => 'cyberpnk 2078'])['data'] === [], 'numeric terms are not fuzzy matched to a different edition/year');
+    apiCheck(catalog($database, ['q' => 'minecrft', 'platform' => 'Steam'])['data'] === [], 'fuzzy matches still obey other filters');
+    apiCheck(productIds(catalog($database, ['q' => 'cyberpnk', 'platform' => 'Steam', 'min_price_cents' => '4499', 'max_price_cents' => '4499'])['data']) === [1], 'fuzzy search combines with platform and inclusive prices');
+
+    $rankDatabase = getDatabase(':memory:');
+    initializeDatabase($rankDatabase);
+    $rankDatabase->exec("INSERT INTO products SELECT 201, 'minecraft-collection', 'Minecraft Collection', description, type, platform, region, genre, image_path, original_price_cents, 999998 FROM products WHERE id = 12");
+    $rankDatabase->exec("INSERT INTO products SELECT 202, 'minecrft-fixture', 'Minecrft', description, type, platform, region, genre, image_path, original_price_cents, 999999 FROM products WHERE id = 12");
+    $rankDatabase->exec('INSERT INTO offers (id, product_id, seller_id, price_cents) VALUES (2011, 201, 1, 2), (2021, 202, 1, 1)');
+    $rankDatabase->exec("INSERT INTO digital_keys (id, offer_id, key_code) VALUES (201101, 2011, 'DEMO-RANK-1-NOT-VALID'), (202101, 2021, 'DEMO-RANK-2-NOT-VALID')");
+    foreach (['popularity_desc', 'price_asc', 'name_desc'] as $sort) {
+        apiCheck(productIds(catalog($rankDatabase, ['q' => 'Minecraft', 'sort' => $sort])['data']) === [12, 201, 202], 'exact then partial then fuzzy relevance precedes ' . $sort);
+    }
+    $rankPage = catalog($rankDatabase, ['q' => 'Minecraft', 'per_page' => '1', 'page' => '2']);
+    apiCheck(productIds($rankPage['data']) === [201] && $rankPage['meta']['total'] === 3 && $rankPage['meta']['total_pages'] === 3, 'search relevance and pagination share correct counts');
     apiCheck(catalog($database, ['q' => '   '])['meta']['total'] === 20, 'a cleared search query restores the catalog');
     $empty = catalog($database, ['platform' => 'Unknown platform']);
     apiCheck($empty['data'] === [] && $empty['meta']['total'] === 0 && $empty['meta']['total_pages'] === 0, 'well-formed unmatched filters return empty results');
@@ -135,6 +153,7 @@ try {
     $deals = requestApi($database, '/api/homepage/deals', ['limit' => '20'])['data'];
     apiCheck(count($deals) === 19 && !in_array(12, productIds($deals), true) && $deals[0]['id'] === 8,
         'deals exclude zero discounts and rank the largest percentage first');
+    apiCheck(productIds(catalog($database, ['sort' => 'discount', 'per_page' => '100'])['data']) === productIds($deals), 'Store discount navigation matches homepage deal eligibility and ranking');
     $previousRatio = INF;
     foreach ($deals as $deal) {
         $ratio = $deal['discount_cents'] / $deal['original_price_cents'];
@@ -285,6 +304,13 @@ try {
                 && in_array('content-type: application/json; charset=utf-8', array_map('strtolower', $responseHeaders), true)
                 && !str_contains($json, 'key_code') && !str_contains($json, 'DEMO-'), 'HTTP GET ' . $path);
         }
+        foreach (['cyberpnk' => 1, 'minecrft' => 12] as $search => $id) {
+            $body = json_decode(file_get_contents($baseUrl . '/api/products?q=' . $search), true, 512, JSON_THROW_ON_ERROR);
+            apiCheck(productIds($body['data']) === [$id], 'HTTP fuzzy search returns the expected product: ' . $search);
+        }
+        $dealResponse = json_decode(file_get_contents($baseUrl . '/api/products?sort=discount'), true, 512, JSON_THROW_ON_ERROR);
+        apiCheck(isset($dealResponse['data']) && count(array_filter($dealResponse['data'], static fn ($product) => !$product['is_available'] || $product['discount_cents'] <= 0)) === 0,
+            'HTTP discount catalog includes only available positive-discount products');
         foreach ([['/api/products?page=0', 'GET', 400], ['/api/products?q=a&q=b', 'GET', 400], ['/api/products?q[]=a', 'GET', 400],
             ['/api/products/%30', 'GET', 400], ['/api/products/2147483647', 'GET', 404], ['/api/unknown', 'GET', 404],
             ['/api/products', 'POST', 405], ['/api/products?q=%FF', 'GET', 400], ['/api/products?%FF=value', 'GET', 400]] as [$path, $method, $status]) {

@@ -1,7 +1,6 @@
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 const pageContent = {
-  store: ['Store', 'The full catalog and search results are coming soon.'],
   product: ['Product details', 'Seller comparison and product details are coming soon.'],
   login: ['Log in', 'Account sign-in is coming soon.'],
   register: ['Create an account', 'Registration is coming soon.'],
@@ -13,9 +12,7 @@ const pageContent = {
 
 export default function PlaceholderPage({ kind }) {
   const [title, description] = pageContent[kind]
-  const [parameters] = useSearchParams()
   const { id } = useParams()
-  const query = parameters.get('q')
 
   return (
     <div className="container placeholder-page">
@@ -24,7 +21,6 @@ export default function PlaceholderPage({ kind }) {
         <span className="page-label">{kind === 'missing' ? '404' : 'Coming soon'}</span>
         <h1>{title}</h1>
         <p>{description}</p>
-        {kind === 'store' && query && <p className="query-summary">Your search: <strong>{query}</strong></p>}
         {kind === 'product' && <p className="query-summary">Product #{id}</p>}
         <Link className="button button-primary" to="/">Back to homepage</Link>
       </div>

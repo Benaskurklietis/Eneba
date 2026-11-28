@@ -4,15 +4,17 @@ import Brand from './Brand.jsx'
 import Icon from './Icon.jsx'
 
 function SearchForm() {
-  const { search } = useLocation()
+  const { pathname, search } = useLocation()
   const initialQuery = new URLSearchParams(search).get('q') ?? ''
   const [query, setQuery] = useState(initialQuery)
   const navigate = useNavigate()
 
   function submit(event) {
     event.preventDefault()
-    const parameters = new URLSearchParams()
+    const parameters = new URLSearchParams(pathname === '/store' ? search : '')
     if (query.trim()) parameters.set('q', query.trim())
+    else parameters.delete('q')
+    parameters.delete('page')
     navigate(`/store${parameters.size ? `?${parameters}` : ''}`)
   }
 
@@ -33,7 +35,7 @@ export default function Header() {
     } else {
       window.scrollTo(0, 0)
     }
-  }, [location.pathname, location.search, location.hash])
+  }, [location.pathname, location.hash])
 
   return (
     <header className="site-header">

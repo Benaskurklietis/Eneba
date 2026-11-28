@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import Icon from './Icon.jsx'
 
 const prices = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
-const percentages = new Intl.NumberFormat('en-IE', { maximumFractionDigits: 2 })
+const percentages = new Intl.NumberFormat('en-IE', { maximumFractionDigits: 0 })
 
 export default function ProductCard({ product }) {
   const available = product.is_available && Number.isInteger(product.lowest_price_cents)

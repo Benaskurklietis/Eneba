@@ -8,6 +8,8 @@ function getProductCatalog(PDO $database, array $parameters): array
 {
     $conditions = [];
     $bindings = [];
+    $cte = productPricesCte();
+    $source = 'public_products';
     foreach (['platform', 'region', 'type', 'genre'] as $name) {
         if (isset($parameters[$name])) {
             // Column names come from this fixed list, never from request text.
@@ -16,8 +18,13 @@ function getProductCatalog(PDO $database, array $parameters): array
         }
     }
     if (($parameters['q'] ?? '') !== '') {
-        $conditions[] = 'product_name_contains(name, :q) = 1';
+        $cte .= ', search_results AS (SELECT public_products.*, product_search_score(name, :q) AS search_score FROM public_products)';
+        $source = 'search_results';
+        $conditions[] = 'search_score > 0';
         $bindings['q'] = $parameters['q'];
+    }
+    if ($parameters['sort'] === 'discount') {
+        $conditions[] = 'discount_cents > 0';
     }
     foreach (['min_price_cents' => '>=', 'max_price_cents' => '<='] as $name => $operator) {
         if (isset($parameters[$name])) {
@@ -34,13 +41,15 @@ function getProductCatalog(PDO $database, array $parameters): array
         'popularity_desc' => 'sales_count DESC, id ASC',
         'name_asc' => 'name COLLATE NOCASE ASC, id ASC',
         'name_desc' => 'name COLLATE NOCASE DESC, id ASC',
+        'discount' => '(1.0 * discount_cents / original_price_cents) DESC, sales_count DESC, id ASC',
     ][$parameters['sort']];
-
-    $cte = productPricesCte();
-    $total = (int) preparedQuery($database, $cte . ' SELECT COUNT(*) FROM public_products' . $where, $bindings)->fetchColumn();
+    if ($source === 'search_results') {
+        $sort = 'search_score DESC, ' . $sort;
+    }
+    $total = (int) preparedQuery($database, $cte . ' SELECT COUNT(*) FROM ' . $source . $where, $bindings)->fetchColumn();
     $bindings['limit'] = $parameters['per_page'];
     $bindings['offset'] = ($parameters['page'] - 1) * $parameters['per_page'];
-    $rows = preparedQuery($database, $cte . ' SELECT * FROM public_products' . $where
+    $rows = preparedQuery($database, $cte . ' SELECT * FROM ' . $source . $where
         . ' ORDER BY ' . $sort . ' LIMIT :limit OFFSET :offset', $bindings)->fetchAll();
 
     return apiSuccess(array_map('publicProduct', $rows), [

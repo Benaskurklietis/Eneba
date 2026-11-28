@@ -77,8 +77,8 @@ function catalogParameters(array $query): array
         'per_page' => integerParameter($query['per_page'] ?? '12', 'per_page', 1, 100),
         'sort' => $query['sort'] ?? 'popularity_desc',
     ];
-    if (!in_array($parameters['sort'], ['price_asc', 'price_desc', 'popularity_asc', 'popularity_desc', 'name_asc', 'name_desc'], true)) {
-        invalidParameter('sort', 'sort must be price_asc, price_desc, popularity_asc, popularity_desc, name_asc or name_desc.');
+    if (!in_array($parameters['sort'], ['price_asc', 'price_desc', 'popularity_asc', 'popularity_desc', 'name_asc', 'name_desc', 'discount'], true)) {
+        invalidParameter('sort', 'sort must be price_asc, price_desc, popularity_asc, popularity_desc, name_asc, name_desc or discount.');
     }
     foreach (['platform', 'region', 'type', 'genre', 'q'] as $name) {
         if (isset($query[$name])) {

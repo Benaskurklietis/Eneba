@@ -72,8 +72,8 @@ All filters combine with **AND**. One value is accepted for each filter. Unknown
 | `genre` | Exact primary genre label, ASCII case-insensitive | No filter |
 | `min_price_cents` | Inclusive minimum lowest available price; integer 0–2147483647 | No lower bound |
 | `max_price_cents` | Inclusive maximum lowest available price; integer 0–2147483647 | No upper bound |
-| `q` | Literal full or partial product name, Unicode case-insensitive | No search |
-| `sort` | `price_asc`, `price_desc`, `popularity_asc`, `popularity_desc`, `name_asc`, `name_desc` | `popularity_desc` |
+| `q` | Exact/partial name or conservative fuzzy query; relevance described below | No search |
+| `sort` | `price_asc`, `price_desc`, `popularity_asc`, `popularity_desc`, `name_asc`, `name_desc`, `discount` | `popularity_desc` |
 | `page` | Integer 1–1000000 | `1` |
 | `per_page` | Integer 1–100 | `12` |
 
@@ -81,7 +81,13 @@ Text parameters are trimmed, limited to 200 UTF-8 bytes and must not contain con
 
 Price values are **cents**, not euros: `max_price_cents=2500` means EUR 25.00. Fractions, signs, exponents and leading zeros are invalid integer syntax. A minimum greater than the maximum is invalid. Price filters apply to the product's lowest purchasable offer, not its original price or an arbitrary more expensive seller offer. Products with no current price cannot match a price range.
 
-Search matches literal substrings. For example, `q=cyber`, `q=PUNK%2020` and `q=Cyberpunk%202077` match Cyberpunk 2077. `q=RAGNAR%C3%96K` matches God of War Ragnarök. `%`, `_`, quotes and regular-expression characters are literal query text, not wildcards or SQL. Accents remain significant; spelling correction, accent removal and typo tolerance are deferred.
+Search first matches exact full names and literal substrings case-insensitively, including Unicode. For example, `q=cyber`, `q=PUNK%2020` and `q=Cyberpunk%202077` match Cyberpunk 2077; `q=RAGNAR%C3%96K` matches God of War Ragnarök. `%`, `_`, regular-expression characters and SQL text are not interpreted as patterns or commands.
+
+If no literal match applies to a product, the backend tries bounded Levenshtein matches against its full name or distinct name words. Terms with 4–7 bytes allow one edit and terms with 8+ bytes allow two; short words and numeric terms require exact word matches. Word matches allow at most two edits across the query, and a name word cannot satisfy repeated query terms. Numeric runs in a fuzzy query must occur unchanged in the name, so `cyberpnk 2078` cannot match Cyberpunk 2077. A full-name comparison also tolerates small spacing mistakes such as `cyberpunk2077`. Fuzzy matching only applies to letter/number/space/apostrophe/hyphen queries; wildcard/SQL-like input stays literal.
+
+Results rank **exact full name → literal partial name → fuzzy match**, then by the selected sort and stable ID. Within fuzzy matches, a smaller edit distance ranks first. Filtering and pagination still happen on the backend against that ranked result set. Examples: `q=cyberpnk` finds Cyberpunk 2077, `q=minecrft` finds Minecraft, and `q=elden%20rng` finds Elden Ring. This is a small-catalog matcher, not semantic search or a language-aware search engine: literal matches use Unicode case folding, while the native fuzzy edit distance is byte-based and optimized for these mostly Latin titles.
+
+`sort=discount` additionally restricts the catalog to positive-discount purchasable products, using the same unrounded percentage ratio and tie-breakers as the homepage Deals service. It is accepted by the API so existing frontend banner/View all links work without changing stored banners.
 
 Every sort uses product ID ascending as its last tie-breaker, making pagination stable for an unchanged dataset. Sold-out products sort last for both price directions. Name sorting uses SQLite's `NOCASE` ordering; it is not locale-specific collation. A valid page beyond the last page returns `data: []` while preserving the true total. No results means `total_pages: 0`.
 
@@ -93,6 +99,9 @@ GET /api/products?sort=price_asc&page=1&per_page=6
 GET /api/products?type=gift_card&region=Europe&max_price_cents=2500
 GET /api/products?platform=Steam&region=Global&type=game&genre=Action%20RPG&min_price_cents=4000&max_price_cents=5000&q=cyber&sort=price_asc
 GET /api/products?q=RAGNAR%C3%96K
+GET /api/products?q=cyberpnk
+GET /api/products?q=minecrft&platform=Minecraft%20Launcher
+GET /api/products?sort=discount
 GET /api/products?q=no-such-title
 ```
 
@@ -202,9 +211,9 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/homepage/deals?limit=4'
 
 Request values are bound through PDO prepared statements, including integer limits and offsets. SQL columns, comparison operators and sort expressions come only from fixed backend lists. Each request uses one read transaction so pagination counts, product rows and filter options reflect a consistent database snapshot. The public connection also enables `PRAGMA query_only = ON` as protection against accidental writes.
 
-The existing `getDatabase()` is reused, using PHP 8.4+'s built-in `Pdo\Sqlite` subclass. Its new query capability is `product_name_contains()`, a small SQLite function backed by PHP's Unicode-aware literal matching. SQLite's built-in [LIKE case folding only covers ASCII](https://www.sqlite.org/lang_expr.html), and [PDO supports registering SQLite functions](https://www.php.net/manual/en/pdo-sqlite.createfunction.php). This avoids adding an extension just to match names such as Ragnarök. It scans names, which is appropriate for twenty products; larger catalogs would need a more scalable search design.
+The existing `getDatabase()` is reused, using PHP 8.4+'s built-in `Pdo\Sqlite` subclass. It registers `product_search_score()` from `src/search.php`. PHP's Unicode-aware literal matching handles exact/partial names; native [`levenshtein()`](https://www.php.net/manual/en/function.levenshtein.php) supplies the bounded fuzzy comparison. [PDO supports registering SQLite functions](https://www.php.net/manual/en/pdo-sqlite.createfunction.php), so search scores can be used by prepared SQL for filtering, ranking, totals and pagination. No external search service, new PHP extension or database migration is required. A name scan suits twenty products; larger catalogs need a more scalable search design.
 
-The health response uses the same `data` envelope and remains available for diagnostics. The temporary frontend health helper was removed when the homepage replaced the setup screen. Banner `link_path` values navigate to frontend placeholders, not these API endpoints. In particular, `sort=discount` is a frontend navigation hint, not an accepted catalog API sort; the full store must explicitly handle this when implemented.
+The health response uses the same `data` envelope and remains available for diagnostics. The temporary frontend health helper was removed when the homepage replaced the setup screen. Banner `link_path` values now navigate to the functional Store. The existing `sort=discount` navigation hint is also accepted by the catalog API.
 
 ## Tests
 
@@ -225,4 +234,4 @@ php backend/tests/api.php http://127.0.0.1:8000
 
 The suite never writes to the development database. Optional HTTP checks verify response envelopes, content type, status codes and method headers in addition to the isolated tests.
 
-HTTP header inspection uses [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php), available from PHP 8.4, rather than the predefined variable deprecated in PHP 8.5. Both PHP 8.4.28 and PHP 8.5.13 passed all 87 API checks without warnings or deprecations.
+HTTP header inspection uses [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php), available from PHP 8.4, rather than the predefined variable deprecated in PHP 8.5. Both PHP 8.4.28 and PHP 8.5.13 passed all 105 API checks without warnings or deprecations. Additional fixtures now check typo examples, numeric precision, combined fuzzy filters, exact/partial/fuzzy priority under different sorts, search pagination and Store/homepage deal consistency.

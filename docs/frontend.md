@@ -1,6 +1,6 @@
 # Shared layout and homepage
 
-The frontend now displays an API-driven homepage instead of the temporary development setup screen. It uses React, JavaScript, React Router and plain CSS. No new npm dependency, backend endpoint or schema change was needed.
+The frontend displays an API-driven homepage and Store. It uses React, JavaScript, React Router and plain CSS. No new npm dependency, backend endpoint or schema change was needed. See [store.md](store.md) for Store state, controls and typo-tolerant search.
 
 The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
 
@@ -17,9 +17,11 @@ The visual direction follows the requested purple backgrounds, dark cards, white
 | `components/homepage/BannerSection.jsx` | Independently fetches and displays database banners |
 | `components/homepage/ProductSection.jsx` | Reusable independently loaded product section, used once for Best Sellers and once for Deals |
 | `components/SectionState.jsx` | Empty/error presentation and retry button |
-| `api/client.js` | Fetches a collection and verifies that `data` is an array |
+| `api/client.js` | Reads API envelopes, retains HTTP error status and validates homepage collection arrays |
 | `hooks/useCollection.js` | Per-component loading, success and error state; request cancellation, timeout and retry |
+| `hooks/useApiResource.js` | URL-specific catalog/filter responses with pagination metadata, stale-response protection and independent retry |
 | `pages/HomePage.jsx` | Composes the three homepage sections |
+| `pages/StorePage.jsx` / `components/store/` | Backend-driven catalog, sidebar price/filter form and pagination |
 | `pages/PlaceholderPage.jsx` | Future-feature pages and the not-found view |
 | `src/index.css` | Shared CSS variables, layouts, responsive breakpoints, interaction/focus states and skeletons |
 
@@ -43,7 +45,7 @@ Banner titles, subtitles, image paths, button labels, destinations and order com
 
 ## Product cards
 
-Cards show the existing local image, product name, platform, region, original price, current lowest price and a discount badge when applicable. Monetary values are received as integer cents and formatted for display in EUR with `Intl.NumberFormat`. API discount percentages are displayed with up to two decimal places; prices are not recalculated from frontend fixtures.
+Cards show the existing local image, product name, platform, region, original price, current lowest price and a discount badge when applicable. Monetary values are received as integer cents and formatted for display in EUR with `Intl.NumberFormat`. Discount badges round the API percentage to a whole number for display only. Backend discount calculations, ordering and prices remain unchanged. The same card is used on the homepage and Store.
 
 An original price is struck through only when the product has a positive discount. If an unavailable product is supplied to the reusable component, it shows **Currently unavailable** rather than a zero price or purchase control. The public homepage endpoints normally exclude those products.
 
@@ -54,8 +56,8 @@ Each entire card is one accessible link to `/products/{id}`. There are no nested
 | Route | Current behavior |
 | --- | --- |
 | `/` | Functional API-driven homepage |
-| `/store` | Store placeholder; preserves filters/sort in its URL |
-| `/store?q=...` | Store placeholder showing the requested search text |
+| `/store` | Functional filterable/sortable catalog with results count and pagination |
+| `/store?q=...` | Backend-ranked full/partial/fuzzy search, combined with URL filters |
 | `/products/:id` | Product placeholder showing the product ID |
 | `/login` | Sign-in placeholder |
 | `/register` | Registration placeholder |
@@ -64,11 +66,13 @@ Each entire card is one accessible link to `/products/{id}`. There are no nested
 | `/checkout` | Checkout placeholder |
 | Other paths | Shared-layout not-found page |
 
-Submitting the header form trims the input, encodes it with `URLSearchParams` and navigates to `/store?q=...`. An empty search navigates to `/store`. The form reflects the URL query when navigating, including back/forward navigation. It does not fetch search suggestions or catalog results. Query text is rendered through React's escaping.
+Submitting the header form trims the input, encodes it with `URLSearchParams` and navigates to the Store. When already on the Store, it preserves filters/sort/page size, changes or clears `q`, and resets the page. From other pages it starts a fresh catalog search. The form reflects the URL query during back/forward navigation. The Store fetches the results; the header does not fetch live suggestions. Query text is rendered through React's escaping.
 
-Category links and database banner links carry frontend navigation hints. `sort=discount`, used by the existing deals banner and Deals link, is not currently a valid catalog API sort. The future full store must handle that intent explicitly; this milestone deliberately does not add catalog or search functionality to the placeholder.
+Category links, gift-card links and database banner links now apply real Store URL filters. `sort=discount`, used by the existing deals banner and View all link, returns discounted available products through the catalog API. Best Sellers uses `sort=popularity_desc`. No seed edits were required.
 
 The header/footer remain mounted around pages via React Router's `Outlet`. Footer section links navigate to `/#best-sellers` and `/#deals`. Direct URLs and refreshes work through Vite's development fallback and the existing Apache `.htaccess` in production.
+
+Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Full product details, authentication, cart and checkout remain placeholders.
 
 ## Responsive styles and accessibility
 

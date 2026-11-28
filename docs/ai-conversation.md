@@ -743,7 +743,7 @@ The production build passed the same browser checks as the development version, 
 The README and frontend guide now explain the components, routes and loading behavior. I’m finishing the transcript export. These changes are local; publish them through your existing commit, push and deployment process.
 
 
-## 40. Assistant (final response)
+## 40. Assistant (2026-11-28T13:06:06.650Z)
 
 Implemented the shared layout and homepage:
 
@@ -769,3 +769,181 @@ git pull --ff-only && php scripts/deploy.php
 ```
 
 The README and full conversation history are updated. Full marketplace functionality remains deferred.
+
+## 41. User (2026-11-28T13:15:24.460Z)
+
+<external_ide_context># Context from my IDE setup:
+
+## Active file: README.md
+
+## Active selection of the file:
+# Eneba internship assignment
+
+A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. Deadline: December 1, 2026.
+
+The current milestone is the **shared frontend layout and API-driven homepage**. It includes a header/search form, navigation, footer, reusable product cards, database-backed promotions, Best Sellers and Deals. Store, product, account, cart and checkout routes are clearly labelled placeholders; their full functionality comes later. The public read-only API and deployment script remain available.
+
+The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
+
+Final submission must include:
+
+- GitHub repository: [Benaskurklietis/Eneba](https://github.com/Benaskurklietis/Eneba) (configured remote; local changes still need to be committed and pushed).
+- Public application on alwaysdata's free plan: [benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
+- The [full AI conversation history](docs/ai-conversation.md), refreshed before submission.
+
+The early deployment and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish this homepage.
+
+## Tools checked on November 27, 2026
+
+| Tool | Local setup |
+| --- | --- |
+| Node.js | 24.22.3 LTS, portable copy in `.tools/node` |
+| npm | 11.19.1, included with Node.js |
+| PHP | 8.4.28, portable copy in `.tools/php` |
+| SQLite | Available through PHP's `pdo_sqlite` and `sqlite3` extensions |
+| Git | 2.56.1, already bundled with GitHub Desktop |
+| SQLite CLI / Composer | Not installed; neither is needed …5493 tokens truncated… they are not off-server backups.
+
+### Fresh server clone
+
+For a fresh setup with the required tools installed and the same alwaysdata site root:
+
+```bash
+git clone https://github.com/Benaskurklietis/Eneba.git ~/marketplace
+cd ~/marketplace
+php scripts/deploy.php
+```
+
+The tracked `.htaccess` is already present after cloning; no manual routing file or manual copy from `dist/` is needed. The script initializes the missing SQLite database. It requires enough free space for dependencies, the frontend build and a database backup on later updates.
+
+### Check the result
+
+- Open [the public application](https://benasmarketplace.alwaysdata.net) and confirm the banners, Best Sellers and Deals load after updating.
+- Open [/api/health](https://benasmarketplace.alwaysdata.net/api/health) and [/api/products?per_page=1](https://benasmarketplace.alwaysdata.net/api/products?per_page=1); both should return JSON.
+- Open [/api/missing](https://benasmarketplace.alwaysdata.net/api/missing); it should return JSON with HTTP 404, rather than React HTML.
+- Open and refresh [/store?q=cyberpunk](https://benasmarketplace.alwaysdata.net/store?q=cyberpunk); React should display the store placeholder and preserve the search text. Check a product card, login and cart link as well.
+- Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
+
+For the existing API suite's optional HTTP checks against the public server:
+
+```bash
+php backend/tests/api.php https://benasmarketplace.alwaysdata.net
+```
+
+The frontend and backend stay separated in source. React Router uses [declarative mode](https://reactrouter.com/start/declarative/installation); the app uses the official [Vite React JavaScript template](https://vite.dev/guide/). The PHP built-in server remains for local development only.
+
+## Open tabs:
+- README.md: README.md
+- ai-conversation.md: docs/ai-conversation.md
+</external_ide_context>
+
+## 42. User (2026-11-28T13:15:24.478Z)
+
+I have tested the homepage locally and I am happy with the overall layout. We can improve the artwork and visual details later.
+
+
+
+Let's now implement the Store page and search functionality.
+
+
+
+The Store page should include:
+
+- A product catalog using our existing reusable product card component.
+- A left sidebar with filters for platform, region, product type, genre and price range.
+- Sorting by price, popularity and name.
+- A results count and pagination.
+- A clear filters option.
+- Loading, empty and error states.
+- Responsive layout for desktop and mobile.
+
+Use the existing products and filters API endpoints. Filtering, sorting, searching and pagination should be handled by the backend.
+
+
+
+Keep the search query, selected filters, sorting and current page in the URL so that refreshing the page or using browser navigation preserves the current state.
+
+
+
+Make the shared header search form, platform navigation, gift card links and homepage View all buttons work correctly with the Store page.
+
+
+
+Improve the existing backend search to support reasonable typo tolerance. For example, searching for "cyberpnk" should find Cyberpunk 2077, and "minecrft" should find Minecraft. Exact and partial matches should take priority over fuzzy matches. Keep the implementation simple and suitable for our small SQLite catalog without external search services.
+
+
+
+Round displayed discount percentages to whole numbers without changing the underlying prices or discount calculations.
+
+
+
+Maintain the existing visual style and reusable components. Do not implement product details, authentication, cart or checkout yet.
+
+
+
+Test combined filters, sorting, pagination, partial searches, misspelled searches, empty results, URL state, navigation and responsive layouts.
+
+
+
+Update the documentation, explain important implementation decisions and continue preserving our full conversation history.
+
+
+## 43. Assistant (2026-11-28T13:15:28.919Z)
+
+I’ll build the Store around the URL as its source of state and keep filtering, sorting and pagination in the API. I’ll also add a small-catalog typo matcher, with exact and partial name matches ranked ahead of fuzzy matches, and connect the existing navigation links to the Store.
+
+
+## 44. Assistant (2026-11-28T13:18:22.260Z)
+
+Two details will keep the existing links and controls consistent: the price inputs will accept euros and convert them to integer cents for the URL/API, and changing a filter or sort will reset pagination to page one.
+
+I’ll add `sort=discount` to the catalog API so the existing Deals links work. Search relevance will come first, followed by the selected sort. Discount badges will round to whole numbers only in the frontend; prices and backend calculations will stay unchanged.
+
+
+## 45. Assistant (2026-11-28T13:22:22.984Z)
+
+The Store and backend search are implemented, and the first API tests pass. `cyberpnk` finds Cyberpunk 2077 and `minecrft` finds Minecraft. Separate fixtures confirm that exact and partial matches stay ahead of fuzzy matches even when price or popularity would otherwise put a fuzzy result first.
+
+The Store reads its controls from the URL and sends them to the API. I’m now checking browser history, combined filters and mobile interactions.
+
+
+## 46. Assistant (2026-11-28T13:27:09.937Z)
+
+The browser tests pass on both the development server and the production build. They cover combined filters, euro-to-cent price conversion, all sorts, partial and misspelled searches, pagination, refresh/back/forward navigation and mobile filters.
+
+They also confirm that delayed responses cannot overwrite results for a newer URL. All 102 API checks pass on PHP 8.4 and 8.5, and the development database is unchanged. I’m finishing the documentation and a homepage regression check.
+
+
+## 47. Assistant (2026-11-28T13:33:12.550Z)
+
+The Store, homepage regression checks and documentation are complete. The final API suite passes all 105 checks on both PHP versions, and browser checks pass for URL navigation, combined filters, search, pagination, request failures and responsive layouts in the production build.
+
+I’m exporting the conversation and stopping the temporary preview servers. The changes are ready for your normal commit, push and alwaysdata update.
+
+
+## 48. Assistant (final response)
+
+Implemented the Store page and typo-tolerant search.
+
+The Store now includes reusable product cards, sidebar filters, euro price inputs, sorting, results count, pagination, clear controls and loading/empty/error states. Mobile screens have a filter toggle.
+
+Important decisions:
+
+- Applied state lives in the URL, preserving refresh and browser back/forward behavior.
+- The backend handles all filtering, sorting, searching and pagination. Header search preserves Store filters and resets the page.
+- Search ranks exact names before partial matches, then bounded fuzzy matches. `cyberpnk` and `minecrft` work without an external service.
+- `sort=discount` makes existing Deals links functional.
+- Discount badges round to whole percentages only for display; prices and backend calculations remain unchanged.
+
+**Verified:** all 105 API checks on PHP 8.4 and 8.5, database tests, frontend lint/build, homepage regression checks, and Store browser tests against development and production builds at 320–1440px. Database contents stayed unchanged.
+
+See the [Store guide](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/store.md), [desktop screenshot](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/.artifacts/store-desktop.png) and [mobile screenshot](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/.artifacts/store-mobile.png). The README, API documentation and full conversation history are updated.
+
+After committing and pushing:
+
+```bash
+cd ~/marketplace
+git pull --ff-only && php scripts/deploy.php
+```
+
+Product details, authentication, cart and checkout remain placeholders.
