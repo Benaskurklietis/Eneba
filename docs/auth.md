@@ -1,6 +1,6 @@
 # Authentication
 
-Accounts use the existing SQLite `users` table and PHP sessions. The homepage, Store and Product Details remain public. `/orders` and `/checkout` now require login but still display future-feature placeholders. Cart, purchasing, order retrieval, password reset and email verification are not implemented in this milestone.
+Accounts use the existing SQLite `users` table and PHP sessions. The homepage, Store, Product Details and [cart](cart.md) remain public. `/orders` and `/checkout` require login but still display future-feature placeholders. Purchasing, order retrieval, password reset and email verification remain deferred.
 
 ## Files and responsibilities
 
@@ -18,7 +18,7 @@ Accounts use the existing SQLite `users` table and PHP sessions. The homepage, S
 | `frontend/src/pages/AuthPage.jsx` | Login and registration forms, confirmation and error messages |
 | `backend/tests/auth.php` / `auth-router.php` | HTTP/session tests against a fresh temporary database and session directory |
 
-No package or external authentication service was added. Public API helpers and response envelopes are reused, while the public catalog connection remains `query_only`. Authentication requests alone can write users and attempt counters. Product purchase controls remain disabled for signed-in users too.
+No package or external authentication service was added. Public API helpers and response envelopes are reused, while the public catalog connection remains `query_only`. Authentication requests alone can write users and attempt counters. Product controls now add to the separate browser cart; no purchase processing is implemented.
 
 ## API contract
 
@@ -120,11 +120,11 @@ npm.cmd --prefix frontend run build
 
 Use `npm` on Linux. Authentication tests need PHP's CLI, sessions, PDO SQLite, `proc_open` and a free loopback port. They start/stop their own PHP server, use a fresh temporary database and private session directory, and clean up afterward. A fixture-only response header is checked before account mutations to ensure the test reached the intended server. They never register users in `app.sqlite` or contact alwaysdata. Test routing is outside `backend/public/` and refuses to run except under PHP's CLI server with an explicit fixture directory.
 
-Tests passed on PHP **8.4.28 and 8.5.13**: valid registration/login, normalized duplicate emails, field/body/method validation, public response fields, password hashing, session ID/token rotation, persistence, idle expiry, logout and old-cookie replay, CSRF/Origin checks, cookie policy, email/IP limits, cooldown recovery, and preservation of catalog/accounts/orders/keys during initialization. Existing database tests and all 105 API checks also pass.
+Tests passed on PHP **8.4.28 and 8.5.13**: valid registration/login, normalized duplicate emails, field/body/method validation, public response fields, password hashing, session ID/token rotation, persistence, idle expiry, logout and old-cookie replay, CSRF/Origin checks, cookie policy, email/IP limits, cooldown recovery, and preservation of catalog/accounts/orders/keys during initialization. Existing database tests and all 107 API checks also pass.
 
 Browser checks cover empty/short/mismatched input, duplicate email, wrong password, registration/login return destinations, reload persistence, logged-in header, logout, shared-cookie tab logout, forged logout rejection, public browsing, unsafe redirect rejection, service failure/retry, rate-limit messages and widths 320–1440px. The same auth checks run against development and the production build; homepage/Store/Product Details regressions remain covered. Browser tooling and screenshots are ignored local artifacts, with no runtime dependency added.
 
-For a manual check, open `/checkout` as a guest, register through its login link, refresh, open your header account link and log out. Then log back in, try a wrong password and a duplicate email, and verify homepage/Store/product browsing still works signed out. Checkout/order pages should remain placeholders and purchase buttons disabled.
+For a manual check, open `/checkout` as a guest, register through its login link, refresh, open your header account link and log out. Then log back in, try a wrong password and a duplicate email, and verify public browsing and cart actions still work signed out. Checkout/order pages remain placeholders; cart selections survive authentication and logout.
 
 After committing/pushing, use the existing SSH workflow:
 

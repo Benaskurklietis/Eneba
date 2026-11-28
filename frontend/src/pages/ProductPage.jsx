@@ -21,6 +21,7 @@ function validOffers(offers, id) {
   return Array.isArray(offers) && offers.every((offer, index) => offer && offer.product_id === Number(id)
     && Number.isSafeInteger(offer.id) && offer.id > 0
     && Number.isSafeInteger(offer.price_cents) && offer.price_cents > 0
+    && Number.isSafeInteger(offer.available_stock) && offer.available_stock > 0
     && typeof offer.seller?.name === 'string' && Number.isFinite(offer.seller.rating) && offer.seller.rating >= 0 && offer.seller.rating <= 5
     && (index === 0 || offers[index - 1].price_cents <= offer.price_cents))
 }
@@ -86,7 +87,7 @@ function ProductDetails({ id }) {
           {cheapest && <SellerOffer offer={cheapest} featured />}
           {offers.status === 'loading' && <div className="best-offer-loading skeleton" role="status"><span className="sr-only">Loading cheapest seller…</span></div>}
           {offersFailed && <p className="offer-summary-note">Seller offers could not be loaded. Retry in the offers section below.</p>}
-          <p className="purchase-notice" id="purchase-notice">Purchasing is not available yet. Add to cart and Buy now are disabled.</p>
+          <p className="purchase-notice">Add an individual seller offer to your cart. Login is required to continue to checkout. Checkout processing is coming later.</p>
         </aside>
       </div>
 

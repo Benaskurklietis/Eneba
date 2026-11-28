@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import Brand from './Brand.jsx'
 import Icon from './Icon.jsx'
 import { useAuth } from '../auth/context.js'
+import { useCart } from '../cart/context.js'
 
 function SearchForm() {
   const { pathname, search } = useLocation()
@@ -31,6 +32,7 @@ function SearchForm() {
 export default function Header() {
   const location = useLocation()
   const { user, status, submit } = useAuth()
+  const { count, storageWarning } = useCart()
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   async function logout() {
@@ -59,7 +61,10 @@ export default function Header() {
         <SearchForm key={location.search} />
         <div className="header-actions">
           <span className="currency-label">EUR</span>
-          <Link className="icon-link" to="/cart" aria-label="Shopping cart"><Icon name="cart" /></Link>
+          <Link className="icon-link cart-link" to="/cart" aria-label="Shopping cart" aria-describedby="cart-count-description"><Icon name="cart" />
+            {count > 0 && <span className="cart-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+            <span className="sr-only" id="cart-count-description">{count} {count === 1 ? 'item' : 'items'} in your cart</span>
+          </Link>
           {user ? <>
             <Link className="login-link account-link" to="/orders" aria-label={`Order history for ${user.email}`} title={user.email}><Icon name="user" /><span>{user.display_name}</span></Link>
             <button className="logout-button" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Wait…' : 'Log out'}</button>
@@ -68,6 +73,7 @@ export default function Header() {
         </div>
       </div>
       {logoutError && <p className="container logout-error" role="alert">{logoutError}</p>}
+      {storageWarning && <p className="container cart-warning" role="alert">{storageWarning}</p>}
       <nav className="site-nav" aria-label="Main navigation">
         <div className="container nav-links">
           <NavLink to="/" end>Home</NavLink>

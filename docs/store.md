@@ -1,6 +1,6 @@
 # Store and search
 
-The Store at `/store` uses the existing `/api/products` and `/api/filters` endpoints. Product cards, header, footer and visual variables are shared with the homepage. Cards open the functional [Product Details page](product.md); browser Back restores the previous filtered Store URL. Store browsing remains public after [authentication](auth.md) was added. Cart and checkout processing remain deferred.
+The Store at `/store` uses the existing `/api/products` and `/api/filters` endpoints. Product cards, header, footer and visual variables are shared with the homepage. Cards open the functional [Product Details page](product.md); browser Back restores the previous filtered Store URL. Store browsing remains public. Seller offers can now be added from Product Details to the [cart](cart.md); checkout processing remains deferred.
 
 ## Files
 
@@ -98,7 +98,7 @@ npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
 
-The first command requires the PHP server. Omit the URL for isolated API tests without a server; use `npm` on Linux. All 105 API checks passed on PHP 8.4.28 and PHP 8.5.13 without warnings/deprecations; the database fixture tests passed and the development SQLite file stayed unchanged.
+The first command requires the PHP server. Omit the URL for isolated API tests without a server; use `npm` on Linux. All 107 API checks passed on PHP 8.4.28 and PHP 8.5.13 without warnings/deprecations; the database fixture tests passed and the development SQLite file stayed unchanged.
 
 Browser tests passed against development and production builds for all filter combinations, exact euro-to-cent bounds, invalid price drafts, seven sorts, normal/empty/out-of-range pagination, typo examples, URL refresh/back/forward, shared navigation, gift-card and View all links, independent errors/retries, loading, stale requests, and widths from 320px to 1440px. Homepage regression checks also passed. Temporary browser tooling and screenshots are local ignored artifacts, not application dependencies.
 

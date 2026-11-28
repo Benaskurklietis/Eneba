@@ -25,6 +25,7 @@ The visual direction follows the requested purple backgrounds, dark cards, white
 | `pages/ProductPage.jsx` / `components/product/` | Product metadata/pricing, cheapest seller, available offers and product state views |
 | `utils/format.js` | Shared EUR price, whole-number discount and seller rating formatting |
 | `auth/` / `api/auth.js` / `pages/AuthPage.jsx` | Shared session state, protected routes, safe login returns and responsive account forms; see [auth.md](auth.md) |
+| `cart/` / `pages/CartPage.jsx` | Offer-based React context, validated localStorage selections, fresh API prices/stock, quantities and totals; see [cart.md](cart.md) |
 | `pages/PlaceholderPage.jsx` | Future-feature pages and the not-found view |
 | `src/index.css` | Shared CSS variables, layouts, responsive breakpoints, interaction/focus states and skeletons |
 
@@ -64,7 +65,7 @@ Each entire card is one accessible link to the functional `/products/{id}` detai
 | `/products/:id` | Read-only product metadata, pricing, cheapest seller and all available offers |
 | `/login` | Sign-in form; returns to a validated protected destination |
 | `/register` | Registration with password confirmation and automatic login |
-| `/cart` | Shopping-cart placeholder |
+| `/cart` | Guest-accessible offer-based cart, current API prices/stock, quantities and persisted selections |
 | `/orders` | Order-history placeholder, requires login |
 | `/checkout` | Checkout placeholder, requires login |
 | Other paths | Shared-layout not-found page |
@@ -75,7 +76,7 @@ Category links, gift-card links and database banner links now apply real Store U
 
 The header/footer remain mounted around pages via React Router's `Outlet`. Footer section links navigate to `/#best-sellers` and `/#deals`. Direct URLs and refreshes work through Vite's development fallback and the existing Apache `.htaccess` in production.
 
-Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. The header uses shared authentication state for account/logout controls. Cart, checkout and order history remain placeholders; the latter two require a valid session. Public loading does not wait for authentication.
+Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. The header uses shared authentication state for account/logout controls and cart context for the quantity badge. See [cart.md](cart.md) for the new cart files and interactions. Checkout/order history remain protected placeholders. Public loading does not wait for authentication.
 
 ## Responsive styles and accessibility
 

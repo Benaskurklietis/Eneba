@@ -1,13 +1,13 @@
 # Product Details
 
-The route `/products/{id}` displays a read-only product page for games and gift cards, using real data from the existing PHP API. Product browsing remains public after [authentication](auth.md) was added. Cart and checkout processing are not implemented; purchase buttons stay disabled for guests and signed-in users.
+The route `/products/{id}` displays product details for games and gift cards, using real data from the existing PHP API. Browsing remains public. Seller controls now integrate with the [shopping cart](cart.md); authentication is required to continue to checkout. Purchase processing remains deferred.
 
 ## Files and responsibilities
 
 | File | Purpose |
 | --- | --- |
 | `frontend/src/pages/ProductPage.jsx` | Validates the route ID, requests product/offer data and composes all page states |
-| `frontend/src/components/product/SellerOffer.jsx` | Reusable seller/rating/price presentation for the cheapest highlight and offer list; disabled purchase controls |
+| `frontend/src/components/product/SellerOffer.jsx` | Reusable seller/rating/price/stock presentation and individual Add to cart / Buy now actions |
 | `frontend/src/components/product/ProductState.jsx` | Consistent invalid-link, not-found and request-error views with Store navigation |
 | `frontend/src/utils/format.js` | Shared EUR price, whole-percentage discount and one-decimal rating formatters |
 | `frontend/src/hooks/useApiResource.js` | Existing cancellation, timeout, retry and URL-specific response handling |
@@ -50,13 +50,9 @@ Each request uses the existing 15-second timeout and unmount cancellation. Chang
 
 The endpoints are separate database snapshots. A successful empty offers list is authoritative for current availability, even if a previous product response still had a price. If a nonempty offers response disagrees with the product's lowest price/availability flag, the UI asks for **Refresh availability** rather than calculating a new discount in JavaScript. Refreshing availability requests both endpoints again. This keeps display behavior clear when stock changes between reads; actual atomic checkout validation belongs to the future checkout service.
 
-## Purchase controls: intentionally unavailable
+## Cart controls
 
-Every available offer, including the highlight, has **Add to cart** and **Buy now** buttons. They are native disabled buttons with a visible explanation:
-
-> Purchasing is not available yet. Add to cart and Buy now are disabled.
-
-Buttons have no click handlers, do not navigate, do not write browser storage and do not send mutations. They are grouped with their seller and refer to the notice for accessibility. `SellerOffer` already receives the full public offer object and includes the public offer ID on the action group, providing a simple integration point when the cart is implemented. No digital key IDs/codes are involved.
+Every available offer, including the highlight, has **Add to cart** and **Buy now** buttons tied to its offer ID. They refresh the selected offer before adding, report unavailable stock or changed prices, and disable while their request is pending. Add to cart shows a confirmation/link; Buy now continues through a fresh cart check to the protected checkout placeholder. Guests may add and are redirected through login before checkout. See [cart.md](cart.md) for quantities, persistence, totals and validation. No digital key IDs/codes or purchase mutations are involved.
 
 Unavailable products do not show purchase controls. Error retry and availability refresh controls remain functional read-only actions.
 
@@ -77,11 +73,11 @@ npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
 
-The HTTP test needs the PHP server; omit its URL for in-memory API checks. Use `npm` on Linux. All 105 API checks passed on PHP 8.4.28 and PHP 8.5.13, and database tests passed with no change to the development database.
+The HTTP test needs the PHP server; omit its URL for in-memory API checks. Use `npm` on Linux. All 107 API checks passed on PHP 8.4.28 and PHP 8.5.13, and database tests passed with no change to the development database.
 
-Product browser checks cover all 20 seeded products, real descriptions/metadata/prices, gift-card genre omission, cheapest seller and complete sorted offers, direct URLs/reload, homepage/filtered Store navigation, invalid IDs, 404s, request loading/errors/retry, sold-out/changed-availability fixtures, malformed responses, disabled actions, absence of mutations/cart storage and widths from 320px to 1440px. Sold-out/error fixtures are browser responses; no live keys or orders are changed. Existing homepage/Store browser regressions and the same product checks pass against the production build.
+Product browser checks cover all 20 seeded products, real descriptions/metadata/prices/stock, gift-card genre omission, cheapest seller and complete sorted offers, direct URLs/reload, homepage/filtered Store navigation, invalid IDs, 404s, loading/errors/retry, sold-out/changed-availability fixtures, malformed responses and widths 320–1440px. Cart checks cover the now-enabled actions. Browsing alone does not mutate the cart. Sold-out/error fixtures are browser responses; no live keys or orders are changed. Existing browser regressions pass against the production build too.
 
-For manual testing, open `/products/1`, `/products/16`, `/products/999` and `/products/abc`; try a homepage/Store card; inspect the disabled actions; resize the page. Network tooling can mock a successful empty offers list to inspect sold out without changing database rows.
+For manual testing, open `/products/1`, `/products/16`, `/products/999` and `/products/abc`; try a homepage/Store card, add two sellers and inspect the cart, and resize the page. Network tooling can mock a successful empty offers list to inspect sold out without changing database rows.
 
 After committing and pushing, deploy through the existing workflow:
 

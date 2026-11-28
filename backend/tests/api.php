@@ -87,6 +87,7 @@ try {
     apiCheck(array_column($offers, 'price_cents') === [4499, 4549, 4599]
         && $offers[0]['seller']['name'] === 'Pixel Harbor' && $offers[0]['seller']['rating'] === 4.9,
         'offers return sorted prices and seller information, without keys');
+    apiCheck(array_column($offers, 'available_stock') === [10, 10, 10], 'offers expose only unsold stock counts, never key identifiers or codes');
 
     apiCheck(catalog($database, ['type' => 'game'])['meta']['total'] === 15
         && catalog($database, ['type' => 'gift_card'])['meta']['total'] === 5, 'type filtering');
@@ -224,6 +225,7 @@ try {
         ->execute(['api-test@example.test', 'API test', password_hash('test-password', PASSWORD_DEFAULT)]);
     $database->exec('INSERT INTO orders (id, user_id) VALUES (1, 1)');
     $database->exec("INSERT INTO order_items (order_id, offer_id, digital_key_id, purchase_price_cents, product_name_snapshot, seller_name_snapshot) VALUES (1, 11, 1101, 4499, 'Cyberpunk 2077', 'Pixel Harbor')");
+    apiCheck(requestApi($database, '/api/products/1/offers')['data'][0]['available_stock'] === 9, 'offer stock decreases when an individual key is sold');
     apiCheck(requestApi($database, '/api/products/1')['data']['lowest_price_cents'] === 4499
         && count(requestApi($database, '/api/products/1/offers')['data']) === 3, 'partly sold offers remain purchasable while at least one key is unsold');
     sellOfferKeys($database, 11);

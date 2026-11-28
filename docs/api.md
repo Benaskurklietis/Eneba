@@ -163,6 +163,7 @@ Image paths point to committed local placeholders served by Vite/the eventual fr
       "product_id": 1,
       "price_cents": 4499,
       "currency": "EUR",
+      "available_stock": 10,
       "seller": { "id": 1, "name": "Pixel Harbor", "rating": 4.9 }
     }
   ]
@@ -170,6 +171,8 @@ Image paths point to committed local placeholders served by Vite/the eventual fr
 ```
 
 This is an abbreviated example; product 1 initially has three offers. Offers sort by price ascending, seller rating descending, then offer ID ascending. Inactive offers and offers whose keys are all delivered are omitted. A nonexistent product returns 404; an existing product with no available offers returns `{"data": []}`.
+
+`available_stock` is an integer count of keys not assigned to an order item. The [cart](cart.md) uses it for quantity feedback; stock is not reserved. No key codes or key IDs are selected or exposed. Checkout must still validate and allocate stock atomically on the backend later. No schema change was needed to add this count.
 
 ## Filter options
 
@@ -236,4 +239,4 @@ php backend/tests/api.php http://127.0.0.1:8000
 
 The suite never writes to the development database. Optional HTTP checks verify response envelopes, content type, status codes and method headers in addition to the isolated tests.
 
-HTTP header inspection uses [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php), available from PHP 8.4, rather than the predefined variable deprecated in PHP 8.5. Both PHP 8.4.28 and PHP 8.5.13 passed all 105 API checks without warnings or deprecations. Additional fixtures now check typo examples, numeric precision, combined fuzzy filters, exact/partial/fuzzy priority under different sorts, search pagination and Store/homepage deal consistency.
+HTTP header inspection uses [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php), available from PHP 8.4, rather than the predefined variable deprecated in PHP 8.5. Both PHP 8.4.28 and PHP 8.5.13 passed all 107 API checks without warnings or deprecations. Additional fixtures now check typo examples, numeric precision, combined fuzzy filters, exact/partial/fuzzy priority under different sorts, search pagination and Store/homepage deal consistency.

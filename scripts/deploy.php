@@ -54,6 +54,7 @@ try {
     chdir($projectRoot . '/frontend');
     deploymentCommand('npm ci');
     deploymentCommand('npm run lint');
+    deploymentCommand('npm test');
     deploymentCommand('npm run build');
 
     chdir($projectRoot);

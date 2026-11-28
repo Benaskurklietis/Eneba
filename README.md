@@ -2,7 +2,7 @@
 
 A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. Deadline: December 1, 2026.
 
-The current milestone is **user authentication**. Registration, login, logout and persistent PHP sessions work across React pages. Checkout and order history require login and remain placeholders. The homepage, Store and Product Details stay public; product purchase buttons remain disabled. See [the authentication guide](docs/auth.md) for files, API requests, session/CSRF decisions, validation and tests.
+The current milestone is the **shopping cart**. Guests and signed-in users can add individual seller offers, change quantities and keep the cart after refresh. Current prices and stock come from the API; the header shows the total quantity. Buy now and Proceed to checkout use the existing login/return flow. Checkout and order history remain protected placeholders. See [the cart guide](docs/cart.md) for persistence, validation, stock/price handling, files and tests, and [the authentication guide](docs/auth.md) for sessions and accounts.
 
 The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
 
@@ -12,7 +12,7 @@ Final submission must include:
 - Public application on alwaysdata's free plan: [benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
 - The [full AI conversation history](docs/ai-conversation.md), refreshed before submission.
 
-The existing application and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish this authentication milestone.
+The existing application and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish this cart milestone.
 
 ## Tools checked on November 27, 2026
 
@@ -89,12 +89,13 @@ frontend/                      React application and its npm dependencies
   vite.config.js               React plugin, fixed dev port, and API proxy
   .oxlintrc.json                Linter settings supplied by the Vite template
   src/
-    main.jsx                   Mounts React, StrictMode, BrowserRouter and AuthProvider
+    main.jsx                   Mounts React, Router and shared auth/cart providers
     App.jsx                    Shared layout, public routes and guarded placeholders
     index.css                  Colors, spacing, typography and responsive styles
     api/client.js              Fetches collection data from the API envelope
     api/auth.js                Session/bootstrap and CSRF-protected JSON account requests
     auth/                      Shared session state, protected routes and safe return paths
+    cart/                      Offer-based context, storage validation, API refresh and totals
     hooks/useCollection.js     Independent homepage loading/error/retry lifecycle
     hooks/useApiResource.js    URL-specific API requests, cancellation and retry
     components/                Header, footer, logo, icons, cards and section states
@@ -104,9 +105,11 @@ frontend/                      React application and its npm dependencies
     pages/StorePage.jsx        URL-driven backend catalog and filter controls
     pages/ProductPage.jsx      Product details, prices and independent seller offers
     pages/AuthPage.jsx         Shared login/registration form and validation
+    pages/CartPage.jsx         Live cart rows, quantities, totals and checkout navigation
     components/product/        Reusable seller offer and product error states
     utils/format.js            Shared EUR price, whole discount and rating formatting
     pages/PlaceholderPage.jsx  Future-feature and missing-route views
+  tests/cart.test.js           Node tests for cart storage, identity, prices and stock
 backend/
   public/index.php             HTTP entry point; separates public reads and auth writes
   public/.htaccess             Apache API routing and React Router fallback
@@ -152,6 +155,7 @@ docs/
   store.md                     URL state, filters, search ranking and Store verification
   product.md                   Product details, offer states and future purchase controls
   auth.md                      Auth API, forms, session security, limits and verification
+  cart.md                      Offer identity, persistence, stock/price handling and tests
 AGENTS.md                      Instructions for incremental work and history upkeep
 .gitignore                     Excludes dependencies, builds, tools and local data
 .gitattributes                 Existing Git line-ending normalization
@@ -182,7 +186,7 @@ The temporary setup page and its frontend health reader were removed. The health
 
 Only `backend/public/` is web-accessible on the PHP server. Database files, SQL, CLI scripts and private PHP source live outside it. The initialized SQLite database contains the catalog described below; users and orders start empty.
 
-The frontend uses React Router's shared layout for the header/footer. Product cards navigate to the functional `/products/{id}` details page. Submitting search navigates to `/store?q=...`, and the Store fetches matching products. When already on the Store, header search preserves selected filters and sort while resetting the page. Plain CSS variables define the purple/yellow visual style and responsive grids. Shared authentication state updates the header; `/orders` and `/checkout` redirect guests to login and return them afterward. Cart and purchase/history processing remain deferred.
+The frontend uses React Router's shared layout for the header/footer. Product cards navigate to `/products/{id}`. Header search preserves Store filters/sort while resetting the page. Plain CSS variables define the purple/yellow visual style and responsive grids. Shared authentication state updates account controls; shared cart state supplies the quantity badge. `/orders` and `/checkout` redirect guests to login and return them afterward. Cart selections persist through that flow; purchase/history processing remains deferred.
 
 ## Store and search
 
@@ -205,10 +209,16 @@ Open a homepage/Store card or a direct URL such as `/products/1` (game) or `/pro
 - Large local product image, title, description, platform, region and product type; games also show their genre.
 - Original/lowest available price and whole-number discount badge, using the shared formatting helpers. There is no frontend discount calculation.
 - Highlighted cheapest seller and the complete available offer list, in the backend's ascending price order, with seller names, ratings and prices.
-- **Add to cart** and **Buy now** appear for available offers but are disabled, with a visible explanation. They do not navigate, create cart state or send purchase requests.
+- **Add to cart** selects that individual seller offer and checks current stock. **Buy now** adds it and continues to protected checkout, through login when needed. Seller offers show current available quantities. No purchase is processed yet.
 - Independent loading/error/retry behavior for product details and offers; invalid product links, absent products and sold-out states have clear navigation/recovery actions.
 
 An offer-loading failure does not hide product metadata or imply sold out. A successful empty offers list suppresses current pricing and purchase controls. If separate responses disagree about the current cheapest price, the page requests a refresh rather than combining stale prices/discounts. See [docs/product.md](docs/product.md) for the component responsibilities and verification.
+
+## Shopping cart
+
+Add an offer from a product page, then open `/cart` using the header quantity badge. Different sellers for the same product remain separate lines. Change quantities, remove a line, clear the cart or continue shopping. The cart restores after refresh and survives login, registration and logout.
+
+Current product/seller information, prices and stock are fetched from the API. Stored prices are comparison references only; totals always use API prices in integer cents. Unavailable offers or excessive quantities block continuing. A price change during the checkout check asks you to review the updated total first. **Proceed to checkout** and **Buy now** lead through login when required; checkout remains a placeholder. See [docs/cart.md](docs/cart.md) for storage validation, error states and tests.
 
 ## Initialize and test the database
 
@@ -267,7 +277,7 @@ php backend/tests/api.php
 php backend/tests/api.php http://127.0.0.1:8000
 ```
 
-See [docs/api.md](docs/api.md) for public catalog parameters, response examples, error status codes, availability rules and implementation decisions. The homepage, Store and Product Details consume these read-only endpoints. [docs/auth.md](docs/auth.md) describes the separate authentication endpoints; cart and checkout processing are not implemented yet.
+See [docs/api.md](docs/api.md) for public catalog parameters, response examples, error status codes, availability and stock counts. The homepage, Store, Product Details and cart consume these read-only endpoints. [docs/auth.md](docs/auth.md) describes authentication; [docs/cart.md](docs/cart.md) covers the browser cart. Checkout processing is deferred.
 
 ## Development checks
 
@@ -283,6 +293,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health
 Invoke-RestMethod http://127.0.0.1:5173/api/health
 cd frontend
 npm.cmd run lint
+npm.cmd test
 npm.cmd run build
 ```
 
@@ -290,9 +301,9 @@ Both API calls need the PHP server running; the second also needs Vite. They sho
 
 For a manual failure/recovery check, stop PHP and reload the homepage. Confirm each section shows an error, restart PHP and use each section's **Try again** button. For empty states, temporarily mock an individual section's response as `{"data": []}` in browser tooling rather than deleting database rows. Browser checks exercised each section's loading/empty/error/retry states independently, desktop/mobile layouts, navigation, search URLs and the production build.
 
-The API HTTP tests use `http_get_last_response_headers()` instead of the variable deprecated in PHP 8.5. This function is available in PHP 8.4+, so both supported environments work. All 105 current API checks passed under PHP 8.4.28 and a temporary PHP 8.5.13 runtime without diagnostics. See [PHP's function documentation](https://www.php.net/manual/en/function.http-get-last-response-headers.php). Store browser checks cover combined filters, all sorts, pagination, partial/fuzzy search, URL navigation, independent request failures, stale-response cancellation and layouts from 320px to 1440px, in development and production builds.
+The API HTTP tests use `http_get_last_response_headers()` instead of the variable deprecated in PHP 8.5. This function is available in PHP 8.4+, so both supported environments work. The API checks passed under PHP 8.4.28 and PHP 8.5.13 without diagnostics, including current stock counts. See [PHP's function documentation](https://www.php.net/manual/en/function.http-get-last-response-headers.php). Store browser checks cover combined filters, all sorts, pagination, partial/fuzzy search, URL navigation, independent request failures, stale-response cancellation and layouts from 320px to 1440px, in development and production builds.
 
-Product browser checks cover all 20 products, games/gift cards, sorted offers, cheapest seller selection, disabled actions, homepage/Store links, direct URLs/reload, invalid IDs, not-found responses, product/offer loading and retries, malformed data, sold-out and changed-availability states, plus widths from 320px to 1440px. Product, homepage and Store checks pass against the production build as well. Purchase-state fixtures are mocked in the browser; development database rows are not changed.
+Product browser checks cover all 20 products, games/gift cards, sorted offers/stock, cheapest seller selection, cart controls, homepage/Store links, direct URLs/reload, invalid IDs, not-found responses, loading/retry, malformed data and sold-out/changed-availability states. Cart tests cover untrusted storage, seller identity, totals, stock/price changes, persistence, quantities/removal/clear and authentication returns. Homepage/Store/product/auth/cart browser checks include development, production builds and widths 320–1440px. Inventory fixtures are mocked; actual database contents remain unchanged.
 
 Authentication tests pass on PHP 8.4 and 8.5 and use a fresh temporary database/session directory. They cover registration, duplicates, invalid input, hashing, login, session rotation/persistence/expiry, logout/replay, CSRF, cookie policy and email/IP throttling. Browser checks cover account forms, header/logout, protected returns, reload, shared-tab sessions, failures/retry and responsive layouts in development and the production build. See [docs/auth.md](docs/auth.md) for the complete flow and manual test steps.
 
@@ -371,7 +382,7 @@ The script does not pull Git itself. `--ff-only` stops if the server branch has 
 
 `scripts/deploy.php` locates the project from its own path and performs these steps:
 
-1. Runs `npm ci`, frontend lint and `npm run build` in `frontend/`.
+1. Runs `npm ci`, frontend lint, the dependency-free cart tests (`npm test`) and `npm run build` in `frontend/`.
 2. Runs isolated database, API and authentication tests. The auth suite starts its own temporary loopback server/database/session directory and needs PHP CLI `proc_open`. These tests do not modify the live database.
 3. If `app.sqlite` exists, creates a uniquely named snapshot in `backend/backups/` using SQLite [`VACUUM INTO`](https://www.sqlite.org/lang_vacuum.html), which creates a consistent backup without replacing the live file. Backup files are private and ignored by Git. Only PDO SQLite is required.
 4. Runs the existing repeatable database initializer. It creates a database on a fresh clone and preserves existing rows, accounts, orders, edited values and sold-key assignments on updates. This milestone adds only the missing `auth_rate_limits` table/index. Future changes to existing table structures will need explicit migrations.
@@ -399,7 +410,7 @@ The tracked `.htaccess` is already present after cloning; no manual routing file
 - Open [/api/health](https://benasmarketplace.alwaysdata.net/api/health) and [/api/products?per_page=1](https://benasmarketplace.alwaysdata.net/api/products?per_page=1); both should return JSON.
 - Open [/api/missing](https://benasmarketplace.alwaysdata.net/api/missing); it should return JSON with HTTP 404, rather than React HTML.
 - Open and refresh [/store?q=cyberpnk](https://benasmarketplace.alwaysdata.net/store?q=cyberpnk); the Store should preserve the search text and return Cyberpunk 2077. Try a filter and browser back/forward navigation.
-- Open a product card or refresh [/products/1](https://benasmarketplace.alwaysdata.net/products/1) and [/products/16](https://benasmarketplace.alwaysdata.net/products/16). Check prices, seller offers and disabled purchase controls.
+- Open [/products/1](https://benasmarketplace.alwaysdata.net/products/1) and [/products/16](https://benasmarketplace.alwaysdata.net/products/16), add different seller offers and check quantities/totals at [/cart](https://benasmarketplace.alwaysdata.net/cart). Refresh and confirm the cart persists. Test Buy now and guest checkout/login returns; checkout remains a placeholder.
 - Open [/checkout](https://benasmarketplace.alwaysdata.net/checkout) as a guest. Log in or register, check the return to the protected placeholder, refresh and log out. Use HTTPS; cookies are Secure on hosting. `/api/auth/me` returns 401 when signed out and 200 when signed in. PHP creates private `backend/storage/sessions/`; this directory must be writable by the site process. No new credentials or Apache configuration are needed.
 - Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
 

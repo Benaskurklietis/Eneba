@@ -6,6 +6,7 @@ import StorePage from './pages/StorePage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import RequireAuth from './auth/RequireAuth.jsx'
+import CartPage from './pages/CartPage.jsx'
 
 export default function App() {
   return (
@@ -16,7 +17,7 @@ export default function App() {
         <Route path="products/:id" element={<ProductPage />} />
         <Route path="login" element={<AuthPage key="login" mode="login" />} />
         <Route path="register" element={<AuthPage key="register" mode="register" />} />
-        <Route path="cart" element={<PlaceholderPage kind="cart" />} />
+        <Route path="cart" element={<CartPage />} />
         <Route element={<RequireAuth />}>
           <Route path="orders" element={<PlaceholderPage kind="orders" />} />
           <Route path="checkout" element={<PlaceholderPage kind="checkout" />} />

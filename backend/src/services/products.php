@@ -79,6 +79,8 @@ function getProductOffers(PDO $database, int $id): array
     $available = availableOfferCondition();
     $rows = preparedQuery($database, <<<SQL
         SELECT o.id, o.product_id, o.price_cents,
+            (SELECT COUNT(*) FROM digital_keys k WHERE k.offer_id = o.id
+                AND NOT EXISTS (SELECT 1 FROM order_items item WHERE item.digital_key_id = k.id)) AS available_stock,
             s.id AS seller_id, s.name AS seller_name, s.rating AS seller_rating
         FROM offers o JOIN sellers s ON s.id = o.seller_id
         WHERE o.product_id = :id AND $available
@@ -90,6 +92,7 @@ function getProductOffers(PDO $database, int $id): array
         'product_id' => (int) $row['product_id'],
         'price_cents' => (int) $row['price_cents'],
         'currency' => 'EUR',
+        'available_stock' => (int) $row['available_stock'],
         'seller' => [
             'id' => (int) $row['seller_id'],
             'name' => $row['seller_name'],
