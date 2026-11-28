@@ -9,10 +9,10 @@ The assignment prioritizes a few well-implemented features. Each future homepage
 Final submission must include:
 
 - GitHub repository: [Benaskurklietis/Eneba](https://github.com/Benaskurklietis/Eneba) (configured remote; local changes still need to be committed and pushed).
-- A publicly accessible application on free-tier hosting (planned: alwaysdata); deployment URL pending.
+- Public application on alwaysdata's free plan: [benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
 - The [full AI conversation history](docs/ai-conversation.md), refreshed before submission.
 
-Hosting will be configured in a later step.
+The early deployment was successfully tested on November 28, 2026. The deployment configuration and update script below reproduce that setup.
 
 ## Tools checked on November 27, 2026
 
@@ -96,6 +96,7 @@ frontend/                      React application and its npm dependencies
     pages/SetupPage.jsx        Loading, success, failure and retry interface
 backend/
   public/index.php             HTTP entry point; opens a read-only API connection
+  public/.htaccess             Apache API routing and React Router fallback
   src/
     database.php               PDO connection, foreign keys and literal Unicode search
     api.php                    Route matching and service dispatch
@@ -118,10 +119,12 @@ backend/
   tests/api.php                Isolated endpoint tests and optional HTTP checks
   storage/.gitkeep             Keeps the storage folder in Git
   storage/app.sqlite           Local database; ignored by Git and outside public/
+  backups/                     Private deployment database snapshots; ignored by Git
 frontend/public/images/        Committed local product and banner placeholders
 scripts/
   dev-env.ps1                  Makes local tools available in PowerShell
   export-conversation.ps1      Exports full user/assistant message text
+  deploy.php                   Server build, tests, database backup/init and publication
 docs/
   ai-conversation.md           Submission conversation history
   database.md                  Schema, relationships, choices and verification
@@ -248,8 +251,102 @@ To refresh this conversation's transcript after a response finishes, run from th
 
 The exporter reads the original local session file and regenerates the transcript. It also supports `-SessionPath` when a log is stored elsewhere. During work, `-FinalResponse` can include the exact response being prepared before it appears in the live log. Re-export before submission to include all later messages. If you start another conversation, use `-OutputPath docs/ai-conversation-02.md` to preserve this transcript as well. `AGENTS.md` records this requirement for future work.
 
-## Decisions for later deployment
+## Deploy and update on alwaysdata
 
-The frontend and backend have independent directories; no backend framework, ORM, global state library or root npm workspace is needed yet. React Router is installed in its [declarative mode](https://reactrouter.com/start/declarative/installation), keeping navigation separate from PHP's REST endpoints. The app was initialized with the official [Vite React JavaScript template](https://vite.dev/guide/).
+The public URL is **https://benasmarketplace.alwaysdata.net**. The working server environment has PHP 8.5 with PDO SQLite, Node.js 24.22.3, npm 11.19.1 and Git. PHP 8.4+ and SQLite 3.37+ remain the application minimums. Node.js is needed to build the frontend, not to serve the published application.
 
-The Vite proxy is development configuration. Before deploying to alwaysdata, we will configure its web server to serve the built React files, send `/api` to PHP, support React Router page refreshes, and keep SQLite outside the public web root. The PHP built-in server is for local development only. Hosting has not been configured or published in this milestone.
+The repository is cloned at `~/marketplace`. Keep the alwaysdata site type as **PHP**, its PHP version as **8.5**, and its root directory as **`marketplace/backend/public/`** (equivalently `~/marketplace/backend/public` in the SSH filesystem). Do not change the web root to the repository root. See [alwaysdata's site configuration](https://help.alwaysdata.com/en/docs/web-hosting/sites/add-a-site/) and [.htaccess documentation](https://help.alwaysdata.com/en/docs/web-hosting/sites/http-servers/htaccess-file/).
+
+### What is published
+
+`backend/public/.htaccess` contains the same Apache rules used in the successful manual deployment:
+
+```apache
+DirectoryIndex index.html
+RewriteEngine On
+
+RewriteRule ^api(/.*)?$ index.php [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+```
+
+Apache serves `index.html` at the homepage. `/api` requests go to PHP before the React fallback, with the query string preserved. Existing JS, CSS and image files are served normally. Other missing paths load `index.html` so React Router handles direct links and refreshes. Missing API routes remain JSON 404 responses from PHP.
+
+Only `.htaccess` and `index.php` in `backend/public/` are tracked source files. The frontend build in `frontend/dist/`, its published copies in `backend/public/`, installed dependencies, SQLite data and backups are ignored by Git. Source images under `frontend/public/images/` stay tracked. Private PHP source, SQL, tests, scripts, `backend/storage/app.sqlite` and `backend/backups/` stay outside the public directory.
+
+No SSH password, private key, token or hosting credential is needed in the script or repository. Use your existing SSH connection and server Git authentication. The Vite proxy remains development-only; in production React calls the same-origin `/api` paths through Apache. No frontend API URL or secret configuration needs to be embedded in the build.
+
+### One-time next update: adopt the tracked .htaccess
+
+Your server already has a manually created, **untracked** `backend/public/.htaccess`. Git may refuse to pull a commit that introduces the tracked file at that same path. After committing and pushing these repository changes, run this one-time sequence over SSH, while that file is still untracked:
+
+```bash
+cd ~/marketplace
+git status --short --untracked-files=all
+mkdir -p backend/backups
+chmod 700 backend/backups
+manual_htaccess_backup="backend/backups/htaccess-manual-$(date -u +%Y%m%d-%H%M%S)"
+mv backend/public/.htaccess "$manual_htaccess_backup"
+
+if git pull --ff-only; then
+    php scripts/deploy.php
+else
+    cp "$manual_htaccess_backup" backend/public/.htaccess
+    echo "Pull failed; the manual .htaccess was restored." >&2
+    false
+fi
+```
+
+This moves only the manual configuration, not database files or published assets. Routing is briefly unavailable between the move and the pull installing the tracked file, so perform the sequence together. If the pull fails, the example restores the manual file. If Git already tracks `.htaccess`, use the normal update below instead; review local edits rather than discarding them. The backed-up manual file stays outside the public directory. After adoption, make routing changes in the repository instead of editing the server copy separately.
+
+### Normal updates
+
+Commit and push the intended changes from your development computer first. Then, over SSH:
+
+```bash
+cd ~/marketplace
+git pull --ff-only && php scripts/deploy.php
+```
+
+The script does not pull Git itself. `--ff-only` stops if the server branch has diverged. If there are local source changes, review them before updating.
+
+`scripts/deploy.php` locates the project from its own path and performs these steps:
+
+1. Runs `npm ci`, frontend lint and `npm run build` in `frontend/`.
+2. Runs the isolated database and API tests. These tests do not modify the live database.
+3. If `app.sqlite` exists, creates a uniquely named snapshot in `backend/backups/` using SQLite [`VACUUM INTO`](https://www.sqlite.org/lang_vacuum.html), which creates a consistent backup without replacing the live file. Backup files are private and ignored by Git. Only PDO SQLite is required.
+4. Runs the existing repeatable database initializer. It creates a database on a fresh clone and preserves existing rows, accounts, orders, edited values and sold-key assignments on updates. It does not reset or recreate the live database. Schema changes will still need explicit migrations in a later step.
+5. Copies frontend build files into `backend/public/`, preserving `.htaccess` and `index.php`. Copies assets first, then publishes `index.html` with a rename so the new HTML appears only after its assets exist.
+
+A failed command stops the script with a nonzero exit code. If build/tests fail, it does not copy a new frontend or initialize the live database. Published assets are not deleted: old hashed JS/CSS files remain available for already-open browser pages. Backups are not automatically restored, since that could discard subsequent purchases. Backups and old assets accumulate; review disk use on the free plan and remove obsolete files deliberately when no longer needed.
+
+This is a simple in-place update, not a complete atomic release or automatic rollback system: Git updates PHP source before the script runs, and static files are copied individually. Run one deployment at a time. Database backups are stored outside the web root but are still on the same hosting account; they are not off-server backups.
+
+### Fresh server clone
+
+For a fresh setup with the required tools installed and the same alwaysdata site root:
+
+```bash
+git clone https://github.com/Benaskurklietis/Eneba.git ~/marketplace
+cd ~/marketplace
+php scripts/deploy.php
+```
+
+The tracked `.htaccess` is already present after cloning; no manual routing file or manual copy from `dist/` is needed. The script initializes the missing SQLite database. It requires enough free space for dependencies, the frontend build and a database backup on later updates.
+
+### Check the result
+
+- Open [the public application](https://benasmarketplace.alwaysdata.net) and confirm the React/PHP/SQLite connection check succeeds.
+- Open [/api/health](https://benasmarketplace.alwaysdata.net/api/health) and [/api/products?per_page=1](https://benasmarketplace.alwaysdata.net/api/products?per_page=1); both should return JSON.
+- Open [/api/missing](https://benasmarketplace.alwaysdata.net/api/missing); it should return JSON with HTTP 404, rather than React HTML.
+- Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). Until marketplace routes are built, React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
+
+For the existing API suite's optional HTTP checks against the public server:
+
+```bash
+php backend/tests/api.php https://benasmarketplace.alwaysdata.net
+```
+
+The frontend and backend stay separated in source. React Router uses [declarative mode](https://reactrouter.com/start/declarative/installation); the app uses the official [Vite React JavaScript template](https://vite.dev/guide/). The PHP built-in server remains for local development only.

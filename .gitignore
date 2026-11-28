@@ -3,6 +3,13 @@
 .artifacts/
 backend/storage/*.sqlite*
 backend/storage/*.db*
+backend/backups/
+
+# Only the PHP entry point and Apache configuration are source files here.
+# The deployment script copies generated frontend files into this directory.
+/backend/public/*
+!/backend/public/index.php
+!/backend/public/.htaccess
 
 logs
 *.log

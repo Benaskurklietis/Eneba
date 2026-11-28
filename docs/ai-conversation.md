@@ -392,7 +392,7 @@ The edge-case checks passed: invalid UTF-8, duplicate query parameters, query ar
 The setup screen also works with the new `data` response envelope. Its health-response reader is the only frontend change. I’m finishing the documentation review and transcript export.
 
 
-## 22. Assistant (final response)
+## 22. Assistant (2026-11-27T15:35:03.185Z)
 
 All seven public read-only endpoints are implemented and tested.
 
@@ -424,3 +424,151 @@ php backend/tests/database.php
 The [API guide](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/api.md) documents every endpoint, parameter, response and status code. The [README](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/README.md) and [conversation history](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/ai-conversation.md) are updated.
 
 The existing health reader was adapted to the common response envelope. Authentication, checkout, typo tolerance and marketplace frontend pages remain for later steps.
+
+## 23. User (2026-11-28T12:37:36.162Z)
+
+# AGENTS.md instructions for C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba
+
+<INSTRUCTIONS>
+# Project instructions
+
+Keep work incremental and explain changes for a beginner. Only implement marketplace features when requested.
+
+The assignment requires the complete AI conversation. Preserve existing history. For this conversation, run `scripts/export-conversation.ps1` before finishing work, using `-FinalResponse` to include the exact final answer being prepared. The exporter regenerates `docs/ai-conversation.md` from the original session. If working in a different conversation, use `-OutputPath docs/ai-conversation-02.md` (or the next unused filename) instead of overwriting this conversation's history. Do not replace full messages with summaries.
+
+</INSTRUCTIONS>
+<environment_context>
+  <current_date>2026-11-28</current_date>
+  <timezone>Europe/Vilnius</timezone>
+  <filesystem><workspace_roots><root>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba</root></workspace_roots><permission_profile type="managed"><file_system type="restricted"><entry access="read"><special>:root</special></entry><entry access="write"><path>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba</path></entry><entry access="write"><special>:slash_tmp</special></entry><entry access="write"><special>:tmpdir</special></entry><entry access="read"><path>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba\.git</path></entry><entry access="read"><path>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba\.agents</path></entry><entry access="read"><path>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba\.codex</path></entry><entry access="read"><path>C:\Users\benas\OneDrive\Desktop\BENO\Eneba\Eneba\.aws</path></entry></file_system></permission_profile></filesystem>
+</environment_context>
+
+## 24. User (2026-11-28T12:37:36.220Z)
+
+<external_codex_apps_open_page>{"page_id":null}</external_codex_apps_open_page>
+
+## 25. User (2026-11-28T12:37:36.229Z)
+
+<external_codex_apps_selected_page_part_1_of_1>Companion Page snapshot part 1 of 1:
+{"page_id":null,"document_view":null}</external_codex_apps_selected_page_part_1_of_1>
+
+## 26. User (2026-11-28T12:37:36.238Z)
+
+<external_ide_context># Context from my IDE setup:
+
+## Active file: docs/ai-conversation.md
+
+## Open tabs:
+- ai-conversation.md: docs/ai-conversation.md
+</external_ide_context>
+
+## 27. User (2026-11-28T12:37:36.250Z)
+
+I have successfully tested an early deployment on alwaysdata's free hosting plan.
+
+
+
+The public URL is [https://benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
+
+
+
+The server environment includes PHP 8.5, PDO SQLite, Node.js 24.22.3, npm 11.19.1 and Git.
+
+
+
+I manually completed the following steps:
+
+- Connected to the server via SSH.
+- Cloned our GitHub repository into \~/marketplace.
+- Initialized the SQLite database and successfully ran all database tests.
+- Ran npm ci and npm run build inside the frontend directory.
+- Configured the website as a PHP site with marketplace/backend/public/ as its root directory.
+- Copied the contents of frontend/dist into backend/public.
+- Created backend/public/.htaccess with the following configuration:
+```scss
+DirectoryIndex index.html
+RewriteEngine On
+
+RewriteRule ^api(/.*)?$ index.php [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+```
+
+The public React application successfully connects to PHP and SQLite.
+
+
+
+Please integrate the necessary deployment configuration into our repository and create a simple deployment/update script that I can run on the server after pulling new changes from GitHub.
+
+
+
+Make sure that:
+
+- Existing database contents, users, orders and sold keys are preserved.
+- Generated frontend build files are not committed to Git.
+- Private backend files and the SQLite database remain outside the public directory.
+- API routing and React Router work correctly.
+- No credentials are stored in the repository.
+
+Document the deployment and update process in the README. Account for the existing manually created .htaccess file when explaining the next server update.
+
+
+
+Keep the solution simple. Do not implement any new marketplace features or change the frontend design yet.
+
+
+
+Continue preserving our full conversation history.
+
+
+## 28. Assistant (2026-11-28T12:37:41.593Z)
+
+I’ll add the Apache routing configuration and a server-side update script, then document how to handle your existing `.htaccess` on the next pull. The script will preserve the database and copy only the generated frontend files into the public directory.
+
+
+## 29. Assistant (2026-11-28T12:39:19.113Z)
+
+I’ll use a PHP deployment script, since PHP is already available on your server. It will build and test first, back up any existing SQLite database, run the repeatable initializer, then copy the frontend build with `index.html` last. Old hashed assets will stay in place so already-open pages can still load them.
+
+I’ll track the same `.htaccess` rules you tested and ignore generated files copied into `backend/public/`. The README will include a one-time step for moving your untracked `.htaccess` before Git pulls the repository’s version.
+
+
+## 30. Assistant (2026-11-28T12:42:54.838Z)
+
+The routing file, Git exclusions and README instructions are in place. I’m testing the deployment script in an isolated copy with a buyer, an order, an assigned key and an edited price. That will check data preservation without touching your development database or hosted site.
+
+
+## 31. Assistant (2026-11-28T12:44:20.597Z)
+
+The deployment checks passed: a fresh copy initializes and publishes correctly, an update preserves all purchase data and creates a matching backup, and a deliberately failed build stops before publication. The update also preserves `.htaccess`, `index.php` and old frontend assets.
+
+Git correctly ignores generated files and backups while keeping the two public source files available for version control. I’m updating the conversation transcript with the result.
+
+
+## 32. Assistant (final response)
+
+Deployment configuration is ready for your next server update.
+
+Added:
+
+- [.htaccess](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/backend/public/.htaccess) with your tested API and React Router rules.
+- [deploy.php](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/scripts/deploy.php), which builds and tests, backs up SQLite, runs safe initialization and publishes frontend assets with `index.html` last.
+- Git exclusions for published build files and private backups.
+- [README instructions](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/README.md) covering installation, updates and verification.
+
+**Before the next pull**, follow the README’s one-time `.htaccess` adoption steps. They back up and move your manually created file so Git can install the repository version, restoring it if the pull fails.
+
+After that, normal updates are:
+
+```bash
+cd ~/marketplace
+git pull --ff-only && php scripts/deploy.php
+```
+
+Commit and push these changes before running the server update.
+
+**Tested locally in an isolated copy:** fresh deployment, updates preserving users/orders/sold keys, backup contents, retained routing files and safe failure when a build fails. Apache routing uses the same configuration you verified on alwaysdata; the README includes live checks after updating.
+
+Private backend data stays outside the web root. No credentials, marketplace features or design changes were added. The [full conversation history](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/ai-conversation.md) is updated.
