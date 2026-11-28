@@ -279,9 +279,10 @@ try {
         foreach (array_merge($paths, ['/api/products?platform=Steam&region=Global&type=game&genre=Action%20RPG&min_price_cents=0&max_price_cents=6000&q=cyber&sort=price_asc&page=1&per_page=3']) as $path) {
             $context = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 5]]);
             $json = file_get_contents($baseUrl . $path, false, $context);
+            $responseHeaders = http_get_last_response_headers() ?? [];
             $body = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-            apiCheck(str_contains($http_response_header[0], '200') && array_key_exists('data', $body)
-                && in_array('content-type: application/json; charset=utf-8', array_map('strtolower', $http_response_header), true)
+            apiCheck(str_contains($responseHeaders[0] ?? '', '200') && array_key_exists('data', $body)
+                && in_array('content-type: application/json; charset=utf-8', array_map('strtolower', $responseHeaders), true)
                 && !str_contains($json, 'key_code') && !str_contains($json, 'DEMO-'), 'HTTP GET ' . $path);
         }
         foreach ([['/api/products?page=0', 'GET', 400], ['/api/products?q=a&q=b', 'GET', 400], ['/api/products?q[]=a', 'GET', 400],
@@ -289,8 +290,9 @@ try {
             ['/api/products', 'POST', 405], ['/api/products?q=%FF', 'GET', 400], ['/api/products?%FF=value', 'GET', 400]] as [$path, $method, $status]) {
             $context = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 5, 'method' => $method]]);
             $body = json_decode(file_get_contents($baseUrl . $path, false, $context), true, 512, JSON_THROW_ON_ERROR);
-            apiCheck(str_contains($http_response_header[0], (string) $status) && isset($body['error']['code']), 'HTTP ' . $method . ' ' . $path . ' returns ' . $status);
-            if ($status === 405 && !in_array('allow: get', array_map('strtolower', $http_response_header), true)) {
+            $responseHeaders = http_get_last_response_headers() ?? [];
+            apiCheck(str_contains($responseHeaders[0] ?? '', (string) $status) && isset($body['error']['code']), 'HTTP ' . $method . ' ' . $path . ' returns ' . $status);
+            if ($status === 405 && !in_array('allow: get', array_map('strtolower', $responseHeaders), true)) {
                 throw new RuntimeException('HTTP 405 is missing Allow: GET.');
             }
         }

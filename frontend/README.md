@@ -9,6 +9,6 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The development page is at http://127.0.0.1:5173. Vite forwards `/api` requests to PHP at http://127.0.0.1:8000.
+The homepage is at http://127.0.0.1:5173. Vite forwards `/api` requests to PHP at http://127.0.0.1:8000. Banners, Best Sellers and Deals each load independently from their own homepage endpoint. The shared header, footer, product cards and placeholder routes are described in the [frontend guide](../docs/frontend.md).
 
 Use `npm.cmd run lint` to check JavaScript/JSX and `npm.cmd run build` to generate `dist/`. On other operating systems, use `npm` instead of `npm.cmd`.

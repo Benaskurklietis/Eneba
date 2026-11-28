@@ -7,7 +7,7 @@ php backend/database/initialize.php
 php -S 127.0.0.1:8000 -t backend/public backend/public/index.php
 ```
 
-The examples below use `http://127.0.0.1:8000`. With Vite running, the same requests work at `http://127.0.0.1:5173` through its `/api` proxy. The frontend will use relative `/api/...` URLs.
+The examples below use `http://127.0.0.1:8000`. With Vite running, the same requests work at `http://127.0.0.1:5173` through its `/api` proxy. The homepage uses relative `/api/...` URLs; alwaysdata serves those on the same origin through Apache.
 
 ## Response contract
 
@@ -56,7 +56,7 @@ Database errors and unexpected exception details are logged server-side. The JSO
 | `/api/homepage/banners` | Active database banners in display order | `limit` |
 | `/api/homepage/best-sellers` | Available products ranked by sales count descending | `limit` |
 | `/api/homepage/deals` | Available discounted products ranked by discount percentage descending | `limit` |
-| `/api/health` | Existing setup connection check, now wrapped in `data` | None |
+| `/api/health` | Diagnostic connection check, wrapped in `data`; not fetched by the homepage | None |
 
 IDs must be positive decimal integers from 1 to 2147483647, without leading zeros. An invalid ID returns 400; a valid but absent ID returns 404. Paths are exact: trailing slashes or extra path segments are not aliases. A product that exists but has no purchasable offers still returns 200; its offers list is empty.
 
@@ -186,7 +186,7 @@ Every homepage section has its own retrieval function and SQL query:
 - `services/homepage/best-sellers.php`: purchasable products ordered by database `sales_count` descending, then ID.
 - `services/homepage/deals.php`: purchasable products with a positive discount, ordered by exact percentage discount descending, then sales count descending, then ID. Sorting uses the unrounded ratio so display rounding does not affect the ranking.
 
-These services share the availability/pricing SQL helper to keep calculations consistent. They do not call the catalog endpoint or return hardcoded product arrays. Banner copy, images, links and display order all come from SQLite. Best-seller/deal product content also comes from SQLite; no frontend section content is added in this milestone.
+These services share the availability/pricing SQL helper to keep calculations consistent. They do not call the catalog endpoint or return hardcoded product arrays. Banner copy, images, links and display order all come from SQLite. The React homepage now requests each service independently; see [frontend.md](frontend.md).
 
 All three accept `limit`, an integer from 1 to 20, default 8. An empty section returns `data: []`. Examples:
 
@@ -204,7 +204,7 @@ Request values are bound through PDO prepared statements, including integer limi
 
 The existing `getDatabase()` is reused, using PHP 8.4+'s built-in `Pdo\Sqlite` subclass. Its new query capability is `product_name_contains()`, a small SQLite function backed by PHP's Unicode-aware literal matching. SQLite's built-in [LIKE case folding only covers ASCII](https://www.sqlite.org/lang_expr.html), and [PDO supports registering SQLite functions](https://www.php.net/manual/en/pdo-sqlite.createfunction.php). This avoids adding an extension just to match names such as Ragnarök. It scans names, which is appropriate for twenty products; larger catalogs would need a more scalable search design.
 
-The health response now uses the same `data` envelope. The existing frontend health helper unwraps it; no marketplace frontend page has been implemented. The homepage banner `link_path` values are future frontend navigation hints, not URLs for these API endpoints; the future store must map them to the documented API parameters.
+The health response uses the same `data` envelope and remains available for diagnostics. The temporary frontend health helper was removed when the homepage replaced the setup screen. Banner `link_path` values navigate to frontend placeholders, not these API endpoints. In particular, `sort=discount` is a frontend navigation hint, not an accepted catalog API sort; the full store must explicitly handle this when implemented.
 
 ## Tests
 
@@ -224,3 +224,5 @@ php backend/tests/api.php http://127.0.0.1:8000
 ```
 
 The suite never writes to the development database. Optional HTTP checks verify response envelopes, content type, status codes and method headers in addition to the isolated tests.
+
+HTTP header inspection uses [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php), available from PHP 8.4, rather than the predefined variable deprecated in PHP 8.5. Both PHP 8.4.28 and PHP 8.5.13 passed all 87 API checks without warnings or deprecations.

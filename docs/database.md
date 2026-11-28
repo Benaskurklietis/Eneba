@@ -1,6 +1,6 @@
 # Database design
 
-This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints that now use it are documented in [api.md](api.md). Marketplace frontend pages, authentication and checkout remain deferred.
+This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints are documented in [api.md](api.md), and the homepage that consumes them is described in [frontend.md](frontend.md). Full store/product pages, authentication and checkout remain deferred.
 
 ## Relationships
 
@@ -138,4 +138,4 @@ Every homepage section gets its content through its own retrieval service and en
 | `/api/homepage/best-sellers` | `products.sales_count`, joined to available active offers |
 | `/api/homepage/deals` | Original product prices compared with minimum available active offer prices |
 
-These services share one SQLite database while serving their sections independently. The future React homepage must fetch the content; it must not contain embedded product/banner arrays. The read-only catalog and literal name search are implemented. Authentication, typo-tolerant search, checkout and marketplace pages will be implemented and tested in later steps.
+These services share one SQLite database while serving their sections independently. The React homepage fetches each section separately, without embedded product/banner arrays. The read-only catalog and literal name search are implemented; frontend store search currently preserves the query in the URL and shows a placeholder. Full store/product pages, authentication, typo-tolerant search and checkout will be implemented and tested in later steps.

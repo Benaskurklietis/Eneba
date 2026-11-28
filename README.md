@@ -2,9 +2,9 @@
 
 A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. Deadline: December 1, 2026.
 
-The current milestone is the **public read-only REST API**. Catalog, product details, offers, filters and three independent homepage data endpoints are implemented. The React UI still shows the setup health check; marketplace pages, authentication and checkout come later.
+The current milestone is the **shared frontend layout and API-driven homepage**. It includes a header/search form, navigation, footer, reusable product cards, database-backed promotions, Best Sellers and Deals. Store, product, account, cart and checkout routes are clearly labelled placeholders; their full functionality comes later. The public read-only API and deployment script remain available.
 
-The assignment prioritizes a few well-implemented features. Each future homepage section must fetch its content from its own backend service or data source; product and banner content must not be hardcoded into React. See [the database design](docs/database.md) for the proposed section sources.
+The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
 
 Final submission must include:
 
@@ -12,7 +12,7 @@ Final submission must include:
 - Public application on alwaysdata's free plan: [benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
 - The [full AI conversation history](docs/ai-conversation.md), refreshed before submission.
 
-The early deployment was successfully tested on November 28, 2026. The deployment configuration and update script below reproduce that setup.
+The early deployment and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish this homepage.
 
 ## Tools checked on November 27, 2026
 
@@ -57,7 +57,7 @@ cd frontend
 npm.cmd run dev
 ```
 
-Open **http://127.0.0.1:5173**. The page should say **React and PHP are connected.** and **SQLite: connected**. Use **Check again** to repeat the request. Stop either server with `Ctrl+C` in its terminal.
+Open **http://127.0.0.1:5173**. The homepage should display database banner content and two product sections. Each section has an independent **Try again** button if its request fails. Stop either server with `Ctrl+C` in its terminal. The diagnostic endpoint remains at **http://127.0.0.1:8000/api/health**.
 
 Dependencies are already installed on this computer. After cloning elsewhere, run `npm ci` from `frontend/` before starting it. Use `npm.cmd ci` in Windows PowerShell.
 
@@ -90,10 +90,14 @@ frontend/                      React application and its npm dependencies
   .oxlintrc.json                Linter settings supplied by the Vite template
   src/
     main.jsx                   Mounts React, StrictMode and BrowserRouter
-    App.jsx                    Routes / to the setup page; other paths show 404
-    index.css                  Shared styles for the setup screen
-    api/health.js              Calls the API and checks the response
-    pages/SetupPage.jsx        Loading, success, failure and retry interface
+    App.jsx                    Shared layout, homepage and placeholder routes
+    index.css                  Colors, spacing, typography and responsive styles
+    api/client.js              Fetches collection data from the API envelope
+    hooks/useCollection.js     Independent loading/error/retry lifecycle
+    components/                Header, footer, logo, icons, cards and section states
+      homepage/                Banner and reusable product sections
+    pages/HomePage.jsx         Composes the three independent homepage requests
+    pages/PlaceholderPage.jsx  Future-feature and missing-route views
 backend/
   public/index.php             HTTP entry point; opens a read-only API connection
   public/.htaccess             Apache API routing and React Router fallback
@@ -130,19 +134,22 @@ docs/
   database.md                  Schema, relationships, choices and verification
   image-sources.md             Asset manifest and source/permission notes
   api.md                       Endpoint contract, examples and API decisions
+  frontend.md                  Layout, components, routes and frontend verification
 AGENTS.md                      Instructions for incremental work and history upkeep
 .gitignore                     Excludes dependencies, builds, tools and local data
 .gitattributes                 Existing Git line-ending normalization
 ```
 
-`frontend/.gitignore` contains the starter's frontend exclusions. The root ignore file also excludes local tools, temporary verification artifacts and SQLite files. Local product/banner assets are committed and will be copied into the frontend build; the current setup page does not render them.
+`frontend/.gitignore` contains the starter's frontend exclusions. The root ignore file also excludes local tools, temporary verification artifacts and SQLite files. The homepage renders the existing local product/banner assets, which are included in the frontend build.
 
 ## How the connection works
 
-1. React calls `fetch('/api/health')` when the setup page mounts, and again when you click **Check again**.
+1. The banner, Best Sellers and Deals components each request their own `/api/homepage/...` endpoint when mounted. Product sections request six entries each.
 2. Vite forwards `/api` requests from port **5173** to PHP on port **8000**. The request path stays the same, so no CORS configuration is needed locally.
-3. PHP matches the route and HTTP method, opens `backend/storage/app.sqlite` and runs `SELECT 1`.
-4. PHP responds with JSON; React displays the result.
+3. PHP routes each request to its independent retrieval service, opens `backend/storage/app.sqlite` and reads the section's data.
+4. PHP responds with JSON under `data`; React renders each section when it is ready, without waiting for the others. Each section independently handles loading, an empty collection and an error with retry.
+
+The temporary setup page and its frontend health reader were removed. The health endpoint is still available directly for diagnostics:
 
 ```json
 {
@@ -158,7 +165,7 @@ AGENTS.md                      Instructions for incremental work and history upk
 
 Only `backend/public/` is web-accessible on the PHP server. Database files, SQL, CLI scripts and private PHP source live outside it. The initialized SQLite database contains the catalog described below; users and orders start empty.
 
-The health response uses the same `data` envelope as the new endpoints; the existing frontend health helper unwraps it. The UI remains a small purple setup screen. Marketplace pages, typo-tolerant search, cart, checkout, accounts and order history are deferred until requested.
+The frontend uses React Router's shared layout for the header/footer. Product cards navigate to `/products/{id}`. Submitting search navigates to `/store?q=...`; it does not fetch catalog results yet. Plain CSS variables define the purple/yellow visual style and responsive grid. See [docs/frontend.md](docs/frontend.md) for details. Full store/product pages, typo-tolerant search, cart, checkout, accounts and order history remain deferred.
 
 ## Initialize and test the database
 
@@ -181,7 +188,7 @@ All **20 product images are temporary original SVG placeholders**, stored locall
 php backend/database/generate-placeholders.php
 ```
 
-The files are already generated and included as source assets. No image download or generation step is required after cloning a commit containing them. The read-only endpoints now use the database; marketplace frontend pages remain deferred.
+The files are already generated and included as source assets. No image download or generation step is required after cloning a commit containing them. Both the read-only endpoints and the homepage use this data; full store/product pages remain deferred.
 
 ## Public REST API
 
@@ -217,7 +224,7 @@ php backend/tests/api.php
 php backend/tests/api.php http://127.0.0.1:8000
 ```
 
-See [docs/api.md](docs/api.md) for all parameters, response examples, error status codes, availability rules and implementation decisions. These endpoints add no authentication, checkout or marketplace frontend pages.
+See [docs/api.md](docs/api.md) for all parameters, response examples, error status codes, availability rules and implementation decisions. The homepage consumes the three section endpoints. Authentication, checkout and full store/product functionality are not implemented yet.
 
 ## Development checks
 
@@ -237,7 +244,9 @@ npm.cmd run build
 
 Both API calls need the PHP server running; the second also needs Vite. They should return the same JSON. `lint` checks JavaScript/JSX for problems. `build` creates the deployable frontend in `frontend/dist/`, which is ignored by Git. `npm ci` restores the versions from the lockfile when needed.
 
-For a manual failure/recovery check, stop PHP, click **Check again**, confirm the error message, restart PHP and click **Check again** again.
+For a manual failure/recovery check, stop PHP and reload the homepage. Confirm each section shows an error, restart PHP and use each section's **Try again** button. For empty states, temporarily mock an individual section's response as `{"data": []}` in browser tooling rather than deleting database rows. Browser checks exercised each section's loading/empty/error/retry states independently, desktop/mobile layouts, navigation, search URLs and the production build.
+
+The API HTTP tests use `http_get_last_response_headers()` instead of the variable deprecated in PHP 8.5. This function is available in PHP 8.4+, so both supported environments work. The full API suite passed under PHP 8.4.28 and a temporary PHP 8.5.13 runtime without diagnostics. See [PHP's function documentation](https://www.php.net/manual/en/function.http-get-last-response-headers.php).
 
 ## Conversation history for submission
 
@@ -278,9 +287,9 @@ Only `.htaccess` and `index.php` in `backend/public/` are tracked source files. 
 
 No SSH password, private key, token or hosting credential is needed in the script or repository. Use your existing SSH connection and server Git authentication. The Vite proxy remains development-only; in production React calls the same-origin `/api` paths through Apache. No frontend API URL or secret configuration needs to be embedded in the build.
 
-### One-time next update: adopt the tracked .htaccess
+### Legacy manual deployments: adopt the tracked .htaccess once
 
-Your server already has a manually created, **untracked** `backend/public/.htaccess`. Git may refuse to pull a commit that introduces the tracked file at that same path. After committing and pushing these repository changes, run this one-time sequence over SSH, while that file is still untracked:
+The existing alwaysdata deployment has already tested the deployment script. Use **Normal updates** below for that server. This subsection is retained only for an older checkout that still has a manually created, **untracked** `backend/public/.htaccess`: Git may refuse to pull a commit introducing the tracked file at that same path. For such an older checkout, run this one-time sequence over SSH while the file is still untracked:
 
 ```bash
 cd ~/marketplace
@@ -338,10 +347,11 @@ The tracked `.htaccess` is already present after cloning; no manual routing file
 
 ### Check the result
 
-- Open [the public application](https://benasmarketplace.alwaysdata.net) and confirm the React/PHP/SQLite connection check succeeds.
+- Open [the public application](https://benasmarketplace.alwaysdata.net) and confirm the banners, Best Sellers and Deals load after updating.
 - Open [/api/health](https://benasmarketplace.alwaysdata.net/api/health) and [/api/products?per_page=1](https://benasmarketplace.alwaysdata.net/api/products?per_page=1); both should return JSON.
 - Open [/api/missing](https://benasmarketplace.alwaysdata.net/api/missing); it should return JSON with HTTP 404, rather than React HTML.
-- Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). Until marketplace routes are built, React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
+- Open and refresh [/store?q=cyberpunk](https://benasmarketplace.alwaysdata.net/store?q=cyberpunk); React should display the store placeholder and preserve the search text. Check a product card, login and cart link as well.
+- Open and refresh [/route-check](https://benasmarketplace.alwaysdata.net/route-check). React should display its own “Page not found” view; Apache should still serve the React HTML successfully.
 
 For the existing API suite's optional HTTP checks against the public server:
 

@@ -1,19 +1,22 @@
-import { Link, Route, Routes } from 'react-router'
-import SetupPage from './pages/SetupPage.jsx'
+import { Route, Routes } from 'react-router'
+import Layout from './components/Layout.jsx'
+import HomePage from './pages/HomePage.jsx'
+import PlaceholderPage from './pages/PlaceholderPage.jsx'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<SetupPage />} />
-      <Route
-        path="*"
-        element={
-          <main className="panel">
-            <h1>Page not found</h1>
-            <Link to="/">Return to the setup check</Link>
-          </main>
-        }
-      />
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="store" element={<PlaceholderPage kind="store" />} />
+        <Route path="products/:id" element={<PlaceholderPage kind="product" />} />
+        <Route path="login" element={<PlaceholderPage kind="login" />} />
+        <Route path="register" element={<PlaceholderPage kind="register" />} />
+        <Route path="cart" element={<PlaceholderPage kind="cart" />} />
+        <Route path="orders" element={<PlaceholderPage kind="orders" />} />
+        <Route path="checkout" element={<PlaceholderPage kind="checkout" />} />
+        <Route path="*" element={<PlaceholderPage kind="missing" />} />
+      </Route>
     </Routes>
   )
 }
