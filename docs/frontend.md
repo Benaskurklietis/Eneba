@@ -1,6 +1,6 @@
 # Shared layout and homepage
 
-The frontend displays an API-driven homepage, Store and Product Details page. It uses React, JavaScript, React Router and plain CSS. No new npm dependency, backend endpoint or schema change was needed. See [store.md](store.md) for Store/search and [product.md](product.md) for product data, seller offers and disabled future purchase controls.
+The frontend displays an API-driven homepage, Store and Product Details page. It uses React, JavaScript, React Router and plain CSS. No new npm dependency was added. See [store.md](store.md) for Store/search, [product.md](product.md) for product data/offers, and [auth.md](auth.md) for shared sessions, account forms and protected placeholders.
 
 The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
 
@@ -24,6 +24,7 @@ The visual direction follows the requested purple backgrounds, dark cards, white
 | `pages/StorePage.jsx` / `components/store/` | Backend-driven catalog, sidebar price/filter form and pagination |
 | `pages/ProductPage.jsx` / `components/product/` | Product metadata/pricing, cheapest seller, available offers and product state views |
 | `utils/format.js` | Shared EUR price, whole-number discount and seller rating formatting |
+| `auth/` / `api/auth.js` / `pages/AuthPage.jsx` | Shared session state, protected routes, safe login returns and responsive account forms; see [auth.md](auth.md) |
 | `pages/PlaceholderPage.jsx` | Future-feature pages and the not-found view |
 | `src/index.css` | Shared CSS variables, layouts, responsive breakpoints, interaction/focus states and skeletons |
 
@@ -61,11 +62,11 @@ Each entire card is one accessible link to the functional `/products/{id}` detai
 | `/store` | Functional filterable/sortable catalog with results count and pagination |
 | `/store?q=...` | Backend-ranked full/partial/fuzzy search, combined with URL filters |
 | `/products/:id` | Read-only product metadata, pricing, cheapest seller and all available offers |
-| `/login` | Sign-in placeholder |
-| `/register` | Registration placeholder |
+| `/login` | Sign-in form; returns to a validated protected destination |
+| `/register` | Registration with password confirmation and automatic login |
 | `/cart` | Shopping-cart placeholder |
-| `/orders` | Order-history placeholder |
-| `/checkout` | Checkout placeholder |
+| `/orders` | Order-history placeholder, requires login |
+| `/checkout` | Checkout placeholder, requires login |
 | Other paths | Shared-layout not-found page |
 
 Submitting the header form trims the input, encodes it with `URLSearchParams` and navigates to the Store. When already on the Store, it preserves filters/sort/page size, changes or clears `q`, and resets the page. From other pages it starts a fresh catalog search. The form reflects the URL query during back/forward navigation. The Store fetches the results; the header does not fetch live suggestions. Query text is rendered through React's escaping.
@@ -74,7 +75,7 @@ Category links, gift-card links and database banner links now apply real Store U
 
 The header/footer remain mounted around pages via React Router's `Outlet`. Footer section links navigate to `/#best-sellers` and `/#deals`. Direct URLs and refreshes work through Vite's development fallback and the existing Apache `.htaccess` in production.
 
-Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. Authentication, cart and checkout remain placeholders.
+Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. The header uses shared authentication state for account/logout controls. Cart, checkout and order history remain placeholders; the latter two require a valid session. Public loading does not wait for authentication.
 
 ## Responsive styles and accessibility
 
@@ -94,6 +95,7 @@ From the repository root with the development environment loaded:
 
 ```powershell
 php backend/tests/database.php
+php backend/tests/auth.php
 php backend/tests/api.php http://127.0.0.1:8000
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build

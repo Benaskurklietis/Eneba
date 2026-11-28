@@ -1,5 +1,7 @@
 # Public read-only REST API
 
+These catalog/homepage routes remain public. The separate registration, login, logout and session endpoints are documented in [auth.md](auth.md), including CSRF headers, POST bodies and authentication status codes.
+
 Start the PHP server from the repository root after database initialization:
 
 ```powershell

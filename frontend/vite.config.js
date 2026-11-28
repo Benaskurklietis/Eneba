@@ -9,7 +9,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
+      // Keep the browser's Host so PHP can validate Origin against it for CSRF.
+      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
     },
   },
 })

@@ -1,6 +1,6 @@
 # Product Details
 
-The route `/products/{id}` now displays a read-only product page for games and gift cards, using real data from the existing PHP API. No backend endpoint, schema, seed or dependency change was required. Authentication, cart and checkout are not implemented.
+The route `/products/{id}` displays a read-only product page for games and gift cards, using real data from the existing PHP API. Product browsing remains public after [authentication](auth.md) was added. Cart and checkout processing are not implemented; purchase buttons stay disabled for guests and signed-in users.
 
 ## Files and responsibilities
 

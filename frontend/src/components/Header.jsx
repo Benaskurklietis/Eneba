@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import Brand from './Brand.jsx'
 import Icon from './Icon.jsx'
+import { useAuth } from '../auth/context.js'
 
 function SearchForm() {
   const { pathname, search } = useLocation()
@@ -29,6 +30,20 @@ function SearchForm() {
 
 export default function Header() {
   const location = useLocation()
+  const { user, status, submit } = useAuth()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  async function logout() {
+    setLoggingOut(true)
+    setLogoutError('')
+    try {
+      await submit('logout', {})
+    } catch {
+      setLogoutError('Logout failed. Please try again.')
+    } finally {
+      setLoggingOut(false)
+    }
+  }
   useEffect(() => {
     if (location.hash) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -45,9 +60,14 @@ export default function Header() {
         <div className="header-actions">
           <span className="currency-label">EUR</span>
           <Link className="icon-link" to="/cart" aria-label="Shopping cart"><Icon name="cart" /></Link>
-          <Link className="login-link" to="/login"><Icon name="user" /><span>Log in</span></Link>
+          {user ? <>
+            <Link className="login-link account-link" to="/orders" aria-label={`Order history for ${user.email}`} title={user.email}><Icon name="user" /><span>{user.display_name}</span></Link>
+            <button className="logout-button" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Wait…' : 'Log out'}</button>
+          </> : status === 'loading' ? <span className="account-check" role="status">Checking…</span>
+            : <Link className="login-link" to="/login"><Icon name="user" /><span>Log in</span></Link>}
         </div>
       </div>
+      {logoutError && <p className="container logout-error" role="alert">{logoutError}</p>}
       <nav className="site-nav" aria-label="Main navigation">
         <div className="container nav-links">
           <NavLink to="/" end>Home</NavLink>

@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import StorePage from './pages/StorePage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
+import AuthPage from './pages/AuthPage.jsx'
+import RequireAuth from './auth/RequireAuth.jsx'
 
 export default function App() {
   return (
@@ -12,11 +14,13 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="store" element={<StorePage />} />
         <Route path="products/:id" element={<ProductPage />} />
-        <Route path="login" element={<PlaceholderPage kind="login" />} />
-        <Route path="register" element={<PlaceholderPage kind="register" />} />
+        <Route path="login" element={<AuthPage key="login" mode="login" />} />
+        <Route path="register" element={<AuthPage key="register" mode="register" />} />
         <Route path="cart" element={<PlaceholderPage kind="cart" />} />
-        <Route path="orders" element={<PlaceholderPage kind="orders" />} />
-        <Route path="checkout" element={<PlaceholderPage kind="checkout" />} />
+        <Route element={<RequireAuth />}>
+          <Route path="orders" element={<PlaceholderPage kind="orders" />} />
+          <Route path="checkout" element={<PlaceholderPage kind="checkout" />} />
+        </Route>
         <Route path="*" element={<PlaceholderPage kind="missing" />} />
       </Route>
     </Routes>

@@ -1,10 +1,8 @@
 import { Link } from 'react-router'
 
 const pageContent = {
-  login: ['Log in', 'Account sign-in is coming soon.'],
-  register: ['Create an account', 'Registration is coming soon.'],
   cart: ['Shopping cart', 'Your shopping cart is coming soon.'],
-  orders: ['Order history', 'Your past purchases will appear here once accounts and checkout are available.'],
+  orders: ['Order history', 'Your past purchases will appear here once checkout and order history are implemented.'],
   checkout: ['Checkout', 'Simulated checkout is coming soon.'],
   missing: ['Page not found', 'We couldn’t find the page you’re looking for.'],
 }

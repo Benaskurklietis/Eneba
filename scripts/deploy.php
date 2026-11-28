@@ -62,6 +62,7 @@ try {
     }
     deploymentCommand($php . ' backend/tests/database.php');
     deploymentCommand($php . ' backend/tests/api.php');
+    deploymentCommand($php . ' backend/tests/auth.php');
 
     if (is_file('backend/storage/app.sqlite')) {
         if (!is_dir('backend/backups') && !mkdir('backend/backups', 0700, true) && !is_dir('backend/backups')) {

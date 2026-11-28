@@ -3,6 +3,7 @@
 .artifacts/
 backend/storage/*.sqlite*
 backend/storage/*.db*
+backend/storage/sessions/
 backend/backups/
 
 # Only the PHP entry point and Apache configuration are source files here.

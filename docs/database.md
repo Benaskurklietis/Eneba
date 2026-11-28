@@ -1,6 +1,6 @@
 # Database design
 
-This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints are documented in [api.md](api.md); the homepage/layout in [frontend.md](frontend.md); the Store in [store.md](store.md); and Product Details in [product.md](product.md). Authentication and checkout remain deferred.
+This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints are documented in [api.md](api.md); the homepage/layout in [frontend.md](frontend.md); the Store in [store.md](store.md); Product Details in [product.md](product.md); and authentication in [auth.md](auth.md). Checkout processing remains deferred.
 
 ## Relationships
 
@@ -29,10 +29,11 @@ erDiagram
 | `sellers` | Five fictional seller names and ratings from 0 to 5. Ratings can have decimals; monetary values cannot. |
 | `offers` | A product/seller pair and price in cents. One offer per seller per product. `is_active` supports hiding offers without removing purchased history. |
 | `digital_keys` | Unique key codes tied to offers. Each seeded code starts with `DEMO-` and ends with `-NOT-VALID`. |
-| `users` | Case-insensitive unique email, display name, password hash and creation time. No accounts are seeded. PHP must use `password_hash()` and `password_verify()` when authentication is implemented. |
+| `users` | Case-insensitive unique email, display name, password hash and creation time. No accounts are seeded. Authentication uses PHP `password_hash()` / `password_verify()`; display name is the email local part. |
 | `orders` | User and UTC creation time for a completed simulated purchase. Currency is EUR. No orders are seeded. |
 | `order_items` | One purchased offer, one unique key, purchase price and product/seller name snapshots. Two copies of a game are two rows, with different keys. |
 | `banners` | Title, subtitle, local image path, internal link, button text, sort order and active flag. All display content comes from stored data later. |
+| `auth_rate_limits` | Added with authentication: hashed email/IP key, positive attempt count and integer Unix window start. A 15-minute counter persists across new sessions. No passwords or session IDs. |
 
 The schema uses integer primary keys and stable seed IDs. Slugs, seller names, emails, product/seller offer pairs and digital key codes have additional uniqueness constraints where appropriate. All foreign keys use `ON DELETE RESTRICT` to prevent deleting referenced records. Indexes cover the main foreign-key lookups, order history, sales ordering and banner ordering.
 
@@ -46,7 +47,7 @@ The schema uses integer primary keys and stable seed IDs. Slugs, seller names, e
 - Derive an order total with `SUM(order_items.purchase_price_cents)`. There is no duplicate stored total that could disagree with the line items.
 - Use one order item as the source of truth for key delivery. There is no separate `is_sold`, stock counter or availability flag on keys.
 
-The `password_hash` length check is only a guard against obvious mistakes. SQL cannot establish that a string is a valid password hash or fully validate an email address. Those checks belong in the later authentication service.
+The `password_hash` length check is only a guard against obvious mistakes. SQL cannot establish that a string is a valid password hash or fully validate an email address. Those checks belong in the authentication service. The rate-limit table is an additive `CREATE TABLE IF NOT EXISTS` change; initialization preserves its counters and all existing marketplace rows. No existing table was replaced or altered.
 
 ## Key allocation and availability
 
@@ -138,4 +139,4 @@ Every homepage section gets its content through its own retrieval service and en
 | `/api/homepage/best-sellers` | `products.sales_count`, joined to available active offers |
 | `/api/homepage/deals` | Original product prices compared with minimum available active offer prices |
 
-These services share one SQLite database while serving their sections independently. The React homepage fetches each section separately, without embedded product/banner arrays. The Store consumes the catalog/filter endpoints, including bounded typo-tolerant name search and URL-based state. Product Details consumes existing product/offer endpoints. Authentication and checkout will be implemented and tested in later steps.
+These services share one SQLite database while serving their sections independently. The React homepage fetches each section separately, without embedded product/banner arrays. The Store consumes the catalog/filter endpoints, including bounded typo-tolerant name search and URL-based state. Product Details consumes existing product/offer endpoints. Authentication uses the existing users table and separate rate-limit metadata; checkout will be implemented in a later step.

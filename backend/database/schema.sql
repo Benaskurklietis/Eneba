@@ -97,3 +97,11 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_offer ON order_items(offer_id);
 CREATE INDEX IF NOT EXISTS idx_products_sales ON products(sales_count DESC, id);
 CREATE INDEX IF NOT EXISTS idx_banners_display ON banners(is_active, sort_order, id);
+
+-- Additive authentication metadata; never resets existing users or purchases.
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+    key_hash TEXT PRIMARY KEY CHECK (length(key_hash) = 64),
+    attempts INTEGER NOT NULL CHECK (attempts > 0),
+    window_started INTEGER NOT NULL CHECK (window_started >= 0)
+) STRICT;
+CREATE INDEX IF NOT EXISTS idx_auth_limits_window ON auth_rate_limits(window_started);
