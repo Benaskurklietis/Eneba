@@ -1,6 +1,6 @@
 # Store and search
 
-The Store at `/store` uses the existing `/api/products` and `/api/filters` endpoints. Product cards, header, footer and visual variables are shared with the homepage. No new dependency, schema change or stored-data modification was needed. Product details, authentication, cart and checkout remain placeholders.
+The Store at `/store` uses the existing `/api/products` and `/api/filters` endpoints. Product cards, header, footer and visual variables are shared with the homepage. Cards open the functional [Product Details page](product.md); browser Back restores the previous filtered Store URL. No new dependency, schema change or stored-data modification was needed. Authentication, cart and checkout remain placeholders.
 
 ## Files
 

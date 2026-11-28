@@ -1,6 +1,6 @@
 # Shared layout and homepage
 
-The frontend displays an API-driven homepage and Store. It uses React, JavaScript, React Router and plain CSS. No new npm dependency, backend endpoint or schema change was needed. See [store.md](store.md) for Store state, controls and typo-tolerant search.
+The frontend displays an API-driven homepage, Store and Product Details page. It uses React, JavaScript, React Router and plain CSS. No new npm dependency, backend endpoint or schema change was needed. See [store.md](store.md) for Store/search and [product.md](product.md) for product data, seller offers and disabled future purchase controls.
 
 The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
 
@@ -19,9 +19,11 @@ The visual direction follows the requested purple backgrounds, dark cards, white
 | `components/SectionState.jsx` | Empty/error presentation and retry button |
 | `api/client.js` | Reads API envelopes, retains HTTP error status and validates homepage collection arrays |
 | `hooks/useCollection.js` | Per-component loading, success and error state; request cancellation, timeout and retry |
-| `hooks/useApiResource.js` | URL-specific catalog/filter responses with pagination metadata, stale-response protection and independent retry |
+| `hooks/useApiResource.js` | URL-specific catalog/filter/product/offer responses, stale-response protection and independent retry |
 | `pages/HomePage.jsx` | Composes the three homepage sections |
 | `pages/StorePage.jsx` / `components/store/` | Backend-driven catalog, sidebar price/filter form and pagination |
+| `pages/ProductPage.jsx` / `components/product/` | Product metadata/pricing, cheapest seller, available offers and product state views |
+| `utils/format.js` | Shared EUR price, whole-number discount and seller rating formatting |
 | `pages/PlaceholderPage.jsx` | Future-feature pages and the not-found view |
 | `src/index.css` | Shared CSS variables, layouts, responsive breakpoints, interaction/focus states and skeletons |
 
@@ -49,7 +51,7 @@ Cards show the existing local image, product name, platform, region, original pr
 
 An original price is struck through only when the product has a positive discount. If an unavailable product is supplied to the reusable component, it shows **Currently unavailable** rather than a zero price or purchase control. The public homepage endpoints normally exclude those products.
 
-Each entire card is one accessible link to `/products/{id}`. There are no nested purchase buttons or simulated cart actions. Images use explicit dimensions, an aspect ratio and lazy loading; no cover downloads or external fonts were added.
+Each entire card is one accessible link to the functional `/products/{id}` details page. There are no nested purchase buttons or simulated cart actions on cards. Images use explicit dimensions, an aspect ratio and lazy loading; no cover downloads or external fonts were added. Product Details reuses the same price/percentage formatters for consistency.
 
 ## Routes and intended behavior
 
@@ -58,7 +60,7 @@ Each entire card is one accessible link to `/products/{id}`. There are no nested
 | `/` | Functional API-driven homepage |
 | `/store` | Functional filterable/sortable catalog with results count and pagination |
 | `/store?q=...` | Backend-ranked full/partial/fuzzy search, combined with URL filters |
-| `/products/:id` | Product placeholder showing the product ID |
+| `/products/:id` | Read-only product metadata, pricing, cheapest seller and all available offers |
 | `/login` | Sign-in placeholder |
 | `/register` | Registration placeholder |
 | `/cart` | Shopping-cart placeholder |
@@ -72,7 +74,7 @@ Category links, gift-card links and database banner links now apply real Store U
 
 The header/footer remain mounted around pages via React Router's `Outlet`. Footer section links navigate to `/#best-sellers` and `/#deals`. Direct URLs and refreshes work through Vite's development fallback and the existing Apache `.htaccess` in production.
 
-Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Full product details, authentication, cart and checkout remain placeholders.
+Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. Authentication, cart and checkout remain placeholders.
 
 ## Responsive styles and accessibility
 

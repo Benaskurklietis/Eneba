@@ -921,7 +921,7 @@ The Store, homepage regression checks and documentation are complete. The final 
 I’m exporting the conversation and stopping the temporary preview servers. The changes are ready for your normal commit, push and alwaysdata update.
 
 
-## 48. Assistant (final response)
+## 48. Assistant (2026-11-28T13:33:45.685Z)
 
 Implemented the Store page and typo-tolerant search.
 
@@ -947,3 +947,125 @@ git pull --ff-only && php scripts/deploy.php
 ```
 
 Product details, authentication, cart and checkout remain placeholders.
+
+## 49. User (2026-11-28T13:38:01.970Z)
+
+<external_ide_context># Context from my IDE setup:
+
+## Active file: README.md
+
+## Open tabs:
+- README.md: README.md
+- ai-conversation.md: docs/ai-conversation.md
+</external_ide_context>
+
+## 50. User (2026-11-28T13:38:01.989Z)
+
+I have manually tested the Store page, filters, sorting, pagination and typo-tolerant search. Everything works correctly.
+
+
+
+Let's now implement the Product Details page.
+
+
+
+Use the existing route /products/{id} and the following API endpoints:
+
+- GET /api/products/{id}
+- GET /api/products/{id}/offers
+
+The product page should include:
+
+- A large product image.
+- Product name and description.
+- Platform, region, product type and genre where applicable.
+- Original price, lowest available price and discount.
+- A highlighted cheapest seller offer.
+- A list of all available seller offers, sorted by price, displaying seller name, rating and price.
+- Add to cart and Buy now buttons for the available offers.
+- Breadcrumb navigation.
+- Loading, error, product not found and sold-out states.
+
+Use real data from the existing backend. Do not hardcode product information, prices or seller offers.
+
+
+
+Make sure the page works correctly for both games and gift cards.
+
+
+
+Follow the existing Eneba-inspired visual style and reuse shared components and CSS variables where appropriate. Make the layout responsive.
+
+
+
+Prepare the purchase buttons for future cart and checkout integration, but do not implement purchasing or cart functionality yet. Clearly indicate that these actions are not available yet.
+
+
+
+Test navigation from the homepage and Store, direct product URLs, different product types, seller offers, unavailable products, invalid product IDs and responsive layouts.
+
+
+
+Run the existing regression tests and production build.
+
+
+
+Keep the implementation simple and organized. Update the documentation, explain important implementation decisions and continue preserving our full conversation history.
+
+
+## 51. Assistant (2026-11-28T13:38:09.361Z)
+
+I’ll build the Product Details page from the two existing endpoints, including game and gift-card metadata, seller offers and unavailable states. The purchase buttons will be visibly disabled with a clear explanation until cart and checkout are implemented. Then I’ll test navigation, direct URLs, edge cases and the existing regressions.
+
+
+## 52. Assistant (2026-11-28T13:40:02.994Z)
+
+I’ll reuse the existing request hook and load product details and offers separately, so an offer-loading failure won’t hide the description. The cheapest highlight will use the first offer returned by the backend’s price ordering. I’ll also share the existing price and whole-percentage formatting across cards and this page, with no frontend discount recalculation.
+
+
+## 53. Assistant (2026-11-28T13:42:49.698Z)
+
+The page is implemented and the first lint/build checks pass. It shows product metadata, API prices and seller ratings, highlights the cheapest offer, and keeps both purchase buttons disabled. Gift cards omit the genre field.
+
+I’ve also kept sold-out and offer-loading errors distinct. An offer request failure shows a retry action; a successful empty list shows sold out. If prices differ between the two responses, the page asks for a refresh rather than recalculating a discount.
+
+
+## 54. Assistant (2026-11-28T13:46:30.082Z)
+
+The new browser tests pass for all 20 products, including games and gift cards. They also cover direct URLs, homepage/Store navigation, invalid IDs, not-found pages, sold-out offers, independent retries and responsive layouts. All purchase buttons remain disabled, with no cart state or write requests.
+
+The API and database regressions pass, and the database is unchanged. I’m running the remaining homepage and production-build checks, then updating the documentation.
+
+
+## 55. Assistant (2026-11-28T13:50:58.092Z)
+
+The production-build checks passed, including the new product tests and the existing homepage/Store regressions. The README and product guide now explain the data flow, offer states and disabled purchase controls.
+
+I’m exporting the full conversation and stopping the temporary preview servers. The changes are ready for your normal commit, push and alwaysdata update.
+
+
+## 56. Assistant (final response)
+
+Implemented `/products/{id}` using the existing product and offers APIs.
+
+The page includes:
+
+- Large image, description and metadata for games and gift cards.
+- Original/lowest price and whole-number discount display.
+- Highlighted cheapest seller and the complete price-sorted offer list with ratings.
+- Breadcrumbs, responsive layouts, loading/retry, invalid-ID, not-found and sold-out states.
+
+**Add to cart** and **Buy now** are visibly disabled with an explanation. They create no cart state or purchase requests. Offer-loading failures remain distinct from sold-out products, and conflicting price snapshots prompt a refresh instead of recalculating discounts.
+
+**Passed:** all 105 API checks on PHP 8.4/8.5, database tests, lint, production build, homepage/Store regressions and product browser checks covering all 20 products and widths from 320px to 1440px. Database contents stayed unchanged.
+
+See the [Product Details guide](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/docs/product.md), [desktop screenshot](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/.artifacts/product-desktop.png) and [mobile screenshot](C:/Users/benas/OneDrive/Desktop/BENO/Eneba/Eneba/.artifacts/product-mobile.png). The README and full conversation history are updated.
+
+After committing and pushing:
+
+```bash
+cd ~/marketplace
+git pull --ff-only && php scripts/deploy.php
+```
+
+Authentication, cart and checkout remain unimplemented.

@@ -9,6 +9,6 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The homepage is at http://127.0.0.1:5173 and the catalog at http://127.0.0.1:5173/store. Vite forwards `/api` requests to PHP at http://127.0.0.1:8000. Banners, Best Sellers and Deals each load independently. The [frontend guide](../docs/frontend.md) describes the layout; the [Store guide](../docs/store.md) explains URL state, filters, sorting, pagination and fuzzy search. Product details, accounts, cart and checkout remain placeholders.
+The homepage is at http://127.0.0.1:5173, the catalog at http://127.0.0.1:5173/store and product details at `/products/{id}`. Vite forwards `/api` requests to PHP at http://127.0.0.1:8000. See the [frontend guide](../docs/frontend.md), [Store guide](../docs/store.md) and [Product Details guide](../docs/product.md). Product purchase controls are visibly disabled; accounts, cart and checkout remain placeholders.
 
 Use `npm.cmd run lint` to check JavaScript/JSX and `npm.cmd run build` to generate `dist/`. On other operating systems, use `npm` instead of `npm.cmd`.
