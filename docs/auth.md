@@ -24,7 +24,7 @@ No external auth service/package was added. Public catalog connections remain `q
 
 All routes reject query parameters. POST routes require `Content-Type: application/json`, a JSON object of at most 4096 bytes, the session cookie and `X-CSRF-Token`. Unknown account fields are rejected. JSON errors use the existing `error.code`, `error.message` and optional `error.details` envelope. All responses are `Cache-Control: no-store`.
 
-Production must enforce HTTPS at the hosting layer, including the login/register documents. The final review found that the deployed HTTP URL was still served without redirection, despite cookies already being Secure. Enable alwaysdata's **Force HTTPS usage** and verify the redirect before submission; see the root README. This setting is separate from cookie flags and CSRF validation.
+Production enforces HTTPS at the hosting layer, including login/register documents. The earlier review finding is resolved: alwaysdata's **Force HTTPS** is enabled, and submission checks confirmed redirection. Keep this setting enabled; it is separate from cookie flags and CSRF validation. See [deployment configuration](deployment.md).
 
 | Method / route | Request | Success |
 | --- | --- | --- |
@@ -128,11 +128,4 @@ Browser checks cover empty/short/mismatched input, duplicate email, wrong passwo
 
 For a manual check, open checkout as a guest, register, refresh, open **My orders** and log out. Test wrong passwords/duplicate emails and verify public browsing/cart actions remain available. Quote/order destinations survive login; delivered keys disappear on logout.
 
-After committing/pushing, use the existing SSH workflow:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
-
-Deployment now runs the isolated auth suite before backup/initialization/publication. The initializer creates only the missing rate-limit table/index; existing users, hashes, orders, sold keys and counters are preserved. Session files are also left in place. No `.htaccess` change is needed. Register a test account through the deployed HTTPS UI and verify refresh/logout/redirects after updating.
+The [deployment script and update guide](deployment.md) run the isolated auth suite before backup/initialization/publication. Existing users, hashes, orders, sold keys and login counters are preserved; session files remain in place. No separate authentication service or secret configuration is required.

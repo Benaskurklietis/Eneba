@@ -92,11 +92,4 @@ Browser checks in development and the production build cover guest additions, di
 
 For a manual check, add two sellers and a gift card, inspect `/cart`, refresh/adjust and proceed as a guest. Authenticate, review and explicitly confirm simulated payment. Verify purchased-quantity deduction and keys in history. Use isolated/network fixtures for failures or shortages instead of editing actual inventory.
 
-Commit and push before the usual SSH update:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
-
-No `.htaccess`, hosting credential, environment variable or database initialization change is needed for the cart. The existing deploy script still backs up and safely initializes SQLite, runs PHP tests and publishes the generated frontend.
+See [deployment.md](deployment.md) for the shared update process. The cart needs no server table or secret configuration; deployment runs tests, backs up and safely initializes SQLite, and publishes the generated frontend.

@@ -108,7 +108,7 @@ The header's **My orders** and account/footer links open protected history/detai
 
 ## Verification and deployment
 
-Rechecked **November 29, 2026**, after resuming the interrupted session. The previous session had completed the implementation and tests, then prepared/exported a handoff that was not delivered. Reviewing the source and uncommitted changes found no unfinished purchase feature; application code was preserved. Today's fresh checks passed: 84 checkout checks, 107 public API checks and 61 authentication checks on each PHP version, database regressions, 16 frontend tests, syntax/lint/build, existing production browser regressions and full purchase flows in development/PHP 8.4 and production preview/PHP 8.5. The original database's 10 tables, foreign keys and integrity were verified unchanged. No known blocking functional issue was found; committing/pushing and updating hosting remain separate from this local verification.
+The November 29, 2026 implementation review confirmed the completed purchase flow: 84 isolated checkout checks passed on PHP 8.4 and 8.5, alongside the other backend/frontend suites and browser purchase/recovery checks. Existing application data was preserved. The author subsequently deployed the final application and manually verified checkout, delivery and order history on alwaysdata. See [testing.md](testing.md) for the consolidated verified results and [final-review.md](final-review.md) for review findings.
 
 ```powershell
 php backend/tests/checkout.php
@@ -126,11 +126,6 @@ Coverage includes server validation/pricing, quantities/sellers/gift cards, uniq
 
 Browser checks cover full purchases, double clicks, empty states, actual expired PHP sessions, dropped responses after commit, refresh recovery, rollback/retry, quote expiry, changed prices/offers, snapshots after edits, another account's access, key copy/history/links and widths 320–1440px. Clipboard writes are stubbed so QA does not replace the person's system clipboard. Existing homepage/Store/product/auth/cart regressions run in development and production builds. Browser tooling/screenshots remain ignored local artifacts.
 
-Deployment now runs the checkout suite before backup/initialization/publication. Initialization adds only the missing receipt table/index and preserves existing users/orders/sold keys. No Apache, credential or payment configuration change is required. Commit/push, then:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
+The [deployment script](deployment.md) runs checkout tests before backup/initialization/publication. Repeatable initialization preserves existing users, orders and sold keys. There is no external payment configuration.
 
 For a manual check, authenticate, add two sellers/multiple quantities, review checkout and explicitly confirm **simulated payment**. Inspect distinct demo keys, copy, refresh and reopen the order from history. A successful demo purchase consumes demo inventory; use isolated suites for shortage/failure/concurrency cases instead of editing existing data.

@@ -4,14 +4,11 @@
 
 The required marketplace flows are implemented and suitable for an internship demonstration. The review found no checkout atomicity, order-ownership or SQL-injection defect in the inspected paths. This is a code and configuration review with targeted verification, not a penetration-test certification.
 
-**Do not treat the current live deployment as signed off yet.** A read-only check found that `http://benasmarketplace.alwaysdata.net/` returned 200 over HTTP, without redirecting to HTTPS. Its HTTPS responses also lacked framing protection. The repository now supplies framing headers, but these changes have not been deployed by this review. Before submission:
+**Deployment follow-up resolved.** The original review found missing HTTP-to-HTTPS enforcement and framing headers. The author has since deployed the reviewed application, enabled Force HTTPS and manually verified authentication, checkout, delivery and history. Independent submission checks confirmed that the HTTP login URL redirects to HTTPS, the framing headers are deployed, direct React URLs work, and health returns JSON. The public GitHub link is also reachable without authentication.
 
-1. Enable **Force HTTPS usage** in alwaysdata's Web → Sites → site → SSL settings.
-2. Commit/push the reviewed files and run the normal server deployment.
-3. Verify HTTP-to-HTTPS redirection, response headers, direct React routes, public API access and a simulated purchase on the deployed build.
-4. Export the conversation again after any later discussion, and submit the repository URL, HTTPS application URL and full history.
+No blocking functional or deployment issue remains identified for this educational demo. Before sending the submission, ensure the final documentation and transcript are committed/pushed. Re-export history if further conversation is added, and provide the repository URL, HTTPS application URL and full transcript. See [deployment.md](deployment.md) for later updates.
 
-Use the root README's deployment instructions. No hosting-account settings were changed, and no production accounts, orders or stock were accessed or mutated. Local application data was also preserved; tests used disposable databases.
+The code review and documentation checks themselves made no hosting-account changes or production account/purchase/inventory mutations. Local application data was also preserved; tests used disposable databases. Manual deployed-flow verification was performed by the author separately.
 
 ## Requirement assessment
 
@@ -30,15 +27,15 @@ Use the root README's deployment instructions. No hosting-account settings were 
 | Eneba-inspired appearance and responsiveness | Met in layout/color direction with original Benas Market branding. Homepage/Store share product cards; CSS variables and responsive layouts are reused. All artwork remains placeholder artwork, a material presentation limitation. |
 | Frontend/backend separation and stack | Met. React/JavaScript/Vite/plain CSS and Router are in `frontend/`; PHP/PDO/SQLite are in `backend/`. Small services/validation/query helpers avoid a framework or unnecessary production dependencies. |
 | Database and integrity | Met. 20 requested products, 5 sellers, 61 initial offers and 610 unique invalid demo keys. STRICT tables, cents, foreign keys, unique key assignment and a composite key/offer constraint protect relationships. Repeatable initialization preserves user/order/sold-key data; only explicitly matched original banner copy is refreshed. |
-| Deployment and hosting | Implementation is compatible with the tested PHP 8.4/8.5 runtimes and Node 24. The live HTTPS site, API health, SPA refresh and unauthorized responses were checked. Hosting HTTPS enforcement and deployment of the reviewed headers remain pending. |
-| GitHub, public application and conversation history | URLs are documented in README; history is exported from the original session with full visible messages. This review does not push changes or deploy them. The submitted commit must include this review and the final transcript. |
+| Deployment and hosting | Met. Compatible with tested PHP 8.4/8.5 and Node 24; the final application is deployed. Force HTTPS and reviewed framing headers were independently confirmed, along with public links, direct React URLs and health. The author manually verified private purchase flows. |
+| GitHub, public application and conversation history | Public URLs are documented and reachable; full visible messages are exported from the original session. Submit the final documentation/transcript commit. Documentation preparation does not push or redeploy the application. |
 
 ## Review findings and changes
 
 | Priority | Finding | Resolution/status |
 | --- | --- | --- |
-| High, deployment | The live site serves login-capable application documents over plain HTTP. Secure cookies and CSRF do not make the HTTP document safe for entering credentials. | **Pending hosting setting.** Documented alwaysdata's Force HTTPS setting and verification commands. No speculative proxy rewrite was introduced. |
-| Medium, security | Neither the deployed document nor tracked Apache configuration supplied `frame-ancestors`/X-Frame-Options protection. An embedded UI can be used in clickjacking. | Added CSP `frame-ancestors 'none'`, X-Frame-Options DENY, base/object restrictions, `nosniff` and a same-origin referrer policy in `.htaccess`. HTML revalidation also reduces stale application shells after updates. **Deploy and verify actual Apache headers.** |
+| High, deployment | The earlier deployment served login-capable documents over plain HTTP. Secure cookies and CSRF alone do not protect a form opened over HTTP. | **Resolved.** The author enabled alwaysdata's Force HTTPS setting; independent submission checks confirmed redirection. No speculative proxy rewrite was introduced. |
+| Medium, security | The earlier document/configuration lacked framing protection. An embedded UI can be used in clickjacking. | **Resolved and deployed.** Added CSP `frame-ancestors 'none'`, X-Frame-Options DENY, base/object restrictions, `nosniff`, a same-origin referrer policy and HTML revalidation. The deployed framing headers were independently confirmed. |
 | Medium, accessibility | Disabled catalog pagination text measured 3.66:1 contrast on the page background. | Replaced opacity with the shared readable secondary-text color, preserving the layout. |
 | Low, accessibility | Mobile Store cards and checkout/order items skipped heading levels. The key `code` element also carried an unsuitable `aria-label`. | Added a visually hidden Store results h2; corrected purchase/key heading levels while retaining styles; removed the unsupported code label so the actual key text remains exposed to assistive technology. |
 | Low, correctness/readability | Product/cart UI and frontend README still claimed checkout was unavailable. A generic public API outage message instructed customers to inspect a PHP terminal. | Updated copy/documentation to describe the actual simulated flow and use a user-facing outage message. Removed the unreachable not-found page “Coming soon” label branch. |
@@ -46,7 +43,7 @@ Use the root README's deployment instructions. No hosting-account settings were 
 
 No database schema, authentication flow, checkout allocation algorithm, product assortment, layout or production dependency was changed. There was no new artwork sourcing investigation.
 
-The framing policy values were checked in a browser response fixture: embedding worked without them and was rejected with them. Vite preview does not execute `.htaccess`; this does **not** substitute for checking the resulting headers on alwaysdata. Apache supports `Header` in `.htaccess`, and alwaysdata documents `mod_headers` usage there. See [Apache Header documentation](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header), [MDN frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors) and [alwaysdata's HTTPS redirect documentation](https://help.alwaysdata.com/en/docs/web-hosting/sites/ssl-tls/redirect-http-to-https/).
+The framing policy values were checked in a browser response fixture: embedding worked without them and was rejected with them. Vite preview does not execute `.htaccess`; actual hosting headers were subsequently confirmed during submission checks. Apache supports `Header` in `.htaccess`, and alwaysdata documents `mod_headers` usage there. See [Apache Header documentation](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header), [MDN frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors) and [alwaysdata's HTTPS redirect documentation](https://help.alwaysdata.com/en/docs/web-hosting/sites/ssl-tls/redirect-http-to-https/).
 
 ## Security and data-integrity reasoning
 
@@ -77,16 +74,16 @@ The production dependencies are React, React DOM and React Router. Development t
 | JavaScript lint and production build | Passed. |
 | Browser regressions on the production build | Homepage independent states, Store filters/search/URL navigation, all 20 product pages, auth, cart, quantities/prices, checkout, keys, ownership, recovery and order history passed. Responsive checks covered 320–1440px. |
 | New accessibility audit | 15 desktop/mobile states across public and private routes had zero reported violations after fixes, using WCAG A/AA and best-practice rules. Some SVG/gradient contrast checks remained marked for human review; palette checks and screenshots were inspected. This is not a full screen-reader/WCAG certification. |
-| Framing-policy browser fixture | Configured policy values blocked framing; actual Apache integration remains a post-deploy check. |
+| Framing-policy browser fixture and deployment | Configured policy values blocked framing; submission checks subsequently confirmed the headers on alwaysdata. |
 | Dependency advisories | `npm audit --json` reported zero known vulnerabilities across the dependency tree on the review date. No dependency changes were made. |
 | Repository/history checks | No private runtime paths or high-confidence secret patterns found. |
 | Existing application data | The SQLite file's SHA-256 matched the pre-review baseline. No initialization, test purchase or account mutation was run against it. |
 
-The normal commands remain in README. The accessibility/scanning/browser tooling and test artifacts are local ignored QA tools, not application dependencies. The deployment script already runs the committed frontend/PHP suites before backing up SQLite, initializing safely and publishing the build.
+The normal commands are in README and [testing.md](testing.md). The accessibility/scanning/browser tooling and test artifacts are local ignored QA tools, not application dependencies. The deployment script runs the committed frontend/PHP suites before backing up SQLite, initializing safely and publishing the build. Documentation-only submission preparation did not change application code or rerun unrelated runtime tests; it checked links, repository/transcript exposure and the deployed public configuration.
 
 ## Remaining limitations and known boundaries
 
-- **HTTPS enforcement and deployment verification are the outstanding security/sign-off actions.** Source fixes alone do not change the live server.
+- The earlier HTTPS/header deployment findings are resolved. Keep Force HTTPS enabled and recheck the live configuration after later deployment changes.
 - All 20 product images and the promotional artwork remain original placeholders. The written style/layout target is substantially covered, but this will reduce visual similarity and polish. No new permission investigation was performed.
 - Fuzzy search is intentionally conservative and byte-based for edit distance; Unicode exact/substring matching is stronger than typo handling for accented words. It is appropriate for the current 20-title catalog, not a large multilingual index.
 - Duplicate prevention is per server quote token. Independently created quotes are separate purchase intents, not globally deduplicated baskets. Quote validity is deliberately strict: stock/metadata changes can require review even if enough stock remains.
@@ -96,4 +93,11 @@ The normal commands remain in README. The accessibility/scanning/browser tooling
 - Login throttling is a basic fixed account/IP window. The application intentionally has no email verification, password-reset service or production payment integration; those were outside the requested scope. All delivered keys are invalid demo keys.
 - Tests used local Edge/Chromium and the listed PHP versions. Full assistive-technology, Safari/Firefox, load and adversarial security testing were not performed. A clean advisory scan is only a point-in-time result.
 
-After enforcing HTTPS, publishing these fixes and completing the live smoke check, the application is ready to submit as the requested educational marketplace demo, with the artwork and scope limitations stated honestly.
+The final application is deployed with the security follow-up verified and is ready to submit as the requested educational marketplace demo, with the artwork and scope limitations stated honestly. Commit/push the final documentation and complete conversation history before providing the submission links/files.
+
+## Final submission checklist
+
+- Commit and push the final README, linked guides and exported conversation to the submission branch.
+- Open the GitHub README/transcript without authentication and confirm the final response is included. Refresh the export if more conversation was added.
+- Provide the public GitHub repository and HTTPS application links; attach the full transcript if the submission form requests a file.
+- Keep the placeholder-artwork, fictional-seller, simulated-payment and invalid-key limitations explicit. There is no need to reset users, orders or demo inventory for submission.

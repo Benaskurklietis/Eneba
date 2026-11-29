@@ -147,9 +147,9 @@ The catalog, detail, best-seller and deal responses share this representation. E
 
 An offer is purchasable only if `offers.is_active = 1` and at least one key has no reference in `order_items`. Counts refer to **available offers**, not available keys. Neither key IDs nor key codes appear in public representations.
 
-When no offer qualifies, `is_available` is `false`, `available_offer_count` is `0`, and `lowest_price_cents`, `discount_cents` and `discount_percent` are `null`. The original price remains available for context. Sold-out products remain in catalog/search/details so a product URL can show a clear unavailable state later. Homepage product sections exclude them.
+When no offer qualifies, `is_available` is `false`, `available_offer_count` is `0`, and `lowest_price_cents`, `discount_cents` and `discount_percent` are `null`. The original price remains available for context. Sold-out products remain in catalog/search/details so their product pages can display a clear unavailable state. Homepage product sections exclude them.
 
-Image paths point to committed local placeholders served by Vite/the eventual frontend host. They are not hosted by PHP itself. See [the image manifest](image-sources.md) for source and placeholder details.
+Image paths point to committed local placeholders served by Vite in development and Apache from the frontend build in production. The API returns paths rather than image bytes. See [the image manifest](image-sources.md) for source and placeholder details.
 
 ## Offers
 

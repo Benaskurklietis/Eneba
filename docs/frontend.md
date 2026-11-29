@@ -2,7 +2,7 @@
 
 The frontend displays browsing, cart, checkout and private orders using React, JavaScript, React Router and plain CSS. No new npm dependency was added. See [store.md](store.md), [product.md](product.md), [auth.md](auth.md), [cart.md](cart.md) and [checkout.md](checkout.md) for the feature flows.
 
-The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
+The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo uses an inline geometric SVG and text. Product images and the geometric banner are original local placeholders; see [image-sources.md](image-sources.md).
 
 ## Visual polish, November 29
 
@@ -92,7 +92,7 @@ Each entire card is one accessible link to the functional `/products/{id}` detai
 | `/` | Functional API-driven homepage |
 | `/store` | Functional filterable/sortable catalog with results count and pagination |
 | `/store?q=...` | Backend-ranked full/partial/fuzzy search, combined with URL filters |
-| `/products/:id` | Read-only product metadata, pricing, cheapest seller and all available offers |
+| `/products/:id` | Public metadata, pricing and seller offers, with Add to cart / Buy now actions |
 | `/login` | Sign-in form; returns to a validated protected destination |
 | `/register` | Registration with password confirmation and automatic login |
 | `/cart` | Guest-accessible offer-based cart, current API prices/stock, quantities and persisted selections |
@@ -131,7 +131,7 @@ All 20 asset URLs loaded from the production output. A read-only check also veri
 
 Final-adjustment verification also passed lint, the 16 frontend tests, the production build and all four PHP regression suites. Database tests under PHP 8.4 and 8.5 cover the legacy banner refresh, repeatability and preservation of custom titles/subtitles and populated purchase data. Production-preview browser checks confirmed the exact rendered header/navigation/yellow colors, shorter banners, API-provided natural copy, footer notice, responsive layouts, homepage states/navigation and the simulated checkout flow with its disclaimer. No additional artwork research was performed.
 
-The final project review corrected disabled-pagination contrast, added the missing Store results heading, corrected purchase/key heading levels and removed an unsupported name from the focusable key code element. Their existing visual styling is retained. Obsolete “checkout coming later” messages now describe the implemented simulated flow. Browser theme color matches the main purple. See [final-review.md](final-review.md) for accessibility scan scope and remaining deployment actions.
+The final project review corrected disabled-pagination contrast, added the missing Store results heading, corrected purchase/key heading levels and removed an unsupported name from the focusable key code element. Their existing visual styling is retained. Obsolete “checkout coming later” messages now describe the implemented simulated flow. Browser theme color matches the main purple. See [final-review.md](final-review.md) for accessibility scope and the confirmed deployment follow-up.
 
 From the repository root with the development environment loaded:
 
@@ -143,12 +143,7 @@ npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
 
-The HTTP command requires the PHP server; in-memory API/database tests do not. Use `npm` instead of `npm.cmd` on alwaysdata/Linux. Existing deployment commands remain unchanged:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
+The HTTP command requires the PHP server; in-memory API/database tests do not. Use `npm` instead of `npm.cmd` on alwaysdata/Linux. Complete regression commands and server updates are maintained in [testing.md](testing.md) and [deployment.md](deployment.md).
 
 Browser checks exercised actual API content/prices/images, independent loading/empty/error/retry states, malformed responses, navigation, URL encoding, direct route reloads, footer anchors, reduced motion and layout widths from 320px to 1440px. The same checks passed against both Vite development and the generated production build served with `vite preview`. Screenshots and temporary browser tooling remain in ignored local directories; production dependencies were not changed.
 

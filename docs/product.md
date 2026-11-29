@@ -79,9 +79,4 @@ Product browser checks cover all 20 seeded products, real descriptions/metadata/
 
 For manual testing, open `/products/1`, `/products/16`, `/products/999` and `/products/abc`; try a homepage/Store card, add two sellers and inspect the cart, and resize the page. Network tooling can mock a successful empty offers list to inspect sold out without changing database rows.
 
-After committing and pushing, deploy through the existing workflow:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
+See [deployment.md](deployment.md) for the shared server update and post-deployment checks.

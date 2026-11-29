@@ -102,9 +102,4 @@ The first command requires the PHP server. Omit the URL for isolated API tests w
 
 Browser tests passed against development and production builds for all filter combinations, exact euro-to-cent bounds, invalid price drafts, seven sorts, normal/empty/out-of-range pagination, typo examples, URL refresh/back/forward, shared navigation, gift-card and View all links, independent errors/retries, loading, stale requests, and widths from 320px to 1440px. Homepage regression checks also passed. Temporary browser tooling and screenshots are local ignored artifacts, not application dependencies.
 
-After committing and pushing, use the existing alwaysdata update:
-
-```bash
-cd ~/marketplace
-git pull --ff-only && php scripts/deploy.php
-```
+See [deployment.md](deployment.md) for the shared alwaysdata update process.

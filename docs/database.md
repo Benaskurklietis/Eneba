@@ -34,7 +34,7 @@ erDiagram
 | `users` | Case-insensitive unique email, display name, password hash and creation time. No accounts are seeded. Authentication uses PHP `password_hash()` / `password_verify()`; display name is the email local part. |
 | `orders` | User and UTC creation time for a completed simulated purchase. Currency is EUR. No orders are seeded. |
 | `order_items` | One purchased offer, one unique key, purchase price and product/seller name snapshots. Two copies of a game are two rows, with different keys. |
-| `banners` | Title, subtitle, local image path, internal link, button text, sort order and active flag. All display content comes from stored data later. |
+| `banners` | Title, subtitle, local image path, internal link, button text, sort order and active flag. Homepage promotional content comes from these stored values. |
 | `auth_rate_limits` | Added with authentication: hashed email/IP key, positive attempt count and integer Unix window start. A 15-minute counter persists across new sessions. No passwords or session IDs. |
 | `checkout_requests` | Hashed quote token, owner, server quote JSON, creation/expiry times and unique completed order link. Durable retries recover the same order. No cart or duplicate key inventory. |
 
@@ -43,7 +43,7 @@ The schema uses integer primary keys and stable seed IDs. Slugs, seller names, e
 ## Changes to the proposed structure
 
 - Keep the eight proposed tables; a small catalog does not yet need separate platform, region and genre lookup tables. Every product represents one platform/region variant with one primary genre. Adding more variants or multiple genres later would require additional rows or a join table.
-- Add product slugs and descriptions for future catalog and product pages.
+- Product slugs and descriptions support the catalog and product pages.
 - Store **all money as integer EUR cents**. For example, `5999` represents EUR 59.99. Gift card original prices represent their face values. Orders enforce the single supported currency, EUR; no conversion is performed.
 - Use SQLite `STRICT` tables plus positive-value checks so a fractional value such as `12.34` cannot be stored in a cents column. Whole numeric values can still be coerced to integers by SQLite. SQLite 3.37+ is required.
 - Preserve purchase prices and product/seller names on `order_items`, rather than reconstructing receipts from mutable catalog values.
@@ -85,7 +85,7 @@ Orders are completed purchases only. Checkout requires a nonempty valid selectio
 
 The product list exactly follows the requested titles, including `Baldur's Gate 3` and `God of War Ragnarök`. Platforms include Steam, GOG, Rockstar Games Launcher, Microsoft Store, Minecraft Launcher, PlayStation 5, Xbox Series X|S and Nintendo Switch, plus gift card platforms. Regions are Global, Europe and North America. Genres include Action RPG, Action Adventure, RPG, Sandbox, Simulation, Racing, Shooter and Platformer.
 
-All seed prices, sales counts, seller ratings, platform/region restrictions and key offers are fictional demonstration data. They are not sourced retail prices or a claim that genuine keys exist for each listed platform. Halo Infinite is described as its paid campaign rather than its free multiplayer component. EUR-denominated gift cards are seeded in Europe. Minecraft intentionally has no discounted offer, giving the future deals service an exclusion case.
+All seed prices, sales counts, seller ratings, platform/region restrictions and key offers are fictional demonstration data. They are not sourced retail prices or a claim that genuine keys exist for each listed platform. Halo Infinite is described as its paid campaign rather than its free multiplayer component. EUR-denominated gift cards are seeded in Europe. Minecraft intentionally has no discounted offer, giving the deals service an exclusion case.
 
 The five fictional sellers are Pixel Harbor, Quest Lantern, Nova Keyworks, Copper Controller and Moonlit Codes. Offer slots rotate through sellers and use different prices. SQL generates deterministic key codes rather than checking 610 hand-written values into the repository.
 
