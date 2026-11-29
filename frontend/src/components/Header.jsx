@@ -83,6 +83,7 @@ export default function Header() {
           <Link to="/store?type=game&platform=Xbox%20Series%20X%7CS">Xbox</Link>
           <Link to="/store?type=game&platform=Nintendo%20Switch">Nintendo</Link>
           <Link to="/store?type=gift_card">Gift cards</Link>
+          {user && <NavLink to="/orders">My orders</NavLink>}
         </div>
       </nav>
     </header>

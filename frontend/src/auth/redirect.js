@@ -3,5 +3,5 @@
 export function authReturnPath(search) {
   const target = new URLSearchParams(search).get('redirect') ?? '/'
   const unsafe = target.includes('\\') || Array.from(target).some((character) => character.charCodeAt(0) < 32)
-  return !unsafe && /^\/(orders|checkout)(?:[?#].*)?$/.test(target) ? target : '/'
+  return !unsafe && /^\/(orders(?:\/[1-9][0-9]{0,9})?|checkout)(?:[?#].*)?$/.test(target) ? target : '/'
 }

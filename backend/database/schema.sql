@@ -105,3 +105,15 @@ CREATE TABLE IF NOT EXISTS auth_rate_limits (
     window_started INTEGER NOT NULL CHECK (window_started >= 0)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_auth_limits_window ON auth_rate_limits(window_started);
+
+-- Server quotes and durable idempotency receipts. Purchases themselves remain
+-- in orders/order_items. Existing tables and rows are never replaced.
+CREATE TABLE IF NOT EXISTS checkout_requests (
+    token_hash TEXT PRIMARY KEY CHECK (length(token_hash) = 64),
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    quote_json TEXT NOT NULL CHECK (length(quote_json) > 0),
+    created_at INTEGER NOT NULL CHECK (created_at >= 0),
+    expires_at INTEGER NOT NULL CHECK (expires_at >= 0),
+    order_id INTEGER UNIQUE REFERENCES orders(id) ON DELETE RESTRICT
+) STRICT;
+CREATE INDEX IF NOT EXISTS idx_checkout_requests_user ON checkout_requests(user_id, created_at DESC);

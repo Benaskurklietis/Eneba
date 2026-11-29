@@ -1,6 +1,6 @@
 # Shopping cart
 
-The cart is available to guests at `/cart`. Product-page **Add to cart** selects one seller offer; repeating that action increases its quantity. **Buy now** adds that offer and continues to the existing protected `/checkout` placeholder after a fresh cart check. Authentication, registration and logout preserve the browser's cart. Checkout processing, orders, payments and digital key delivery remain deferred.
+The cart is available to guests at `/cart`. Add to cart selects one seller offer; repeating increases quantity. Buy now leads through a fresh check to protected [checkout](checkout.md). Login/registration preserve selections. Checkout now performs a server-validated simulated purchase and delivers demo keys; no real payment is involved.
 
 ## Files
 
@@ -69,7 +69,9 @@ Line total is `current API price_cents × quantity`; subtotal sums those line to
 
 **Proceed to checkout** refreshes all lines before navigating. Unavailable items, failed checks and stock shortages block it. If a price changes during this final refresh, the cart shows the updated total and asks the user to review and proceed again. When already displayed prices remain unchanged, continuing records them as the latest comparison reference. Buy now performs the same check; if an offer price changes while being added, it opens the cart for review instead.
 
-Guests reach `/login?redirect=%2Fcheckout`. Switching to registration preserves that destination; successful authentication returns to `/checkout` while the cart remains intact. Signed-in users reach the placeholder directly. No purchase request or digital key is issued. These client checks improve usability; the later backend checkout must independently validate offer IDs, quantities, current prices, available keys and authentication in an atomic purchase transaction. localStorage cannot authorize a price or reserve inventory.
+Guests reach `/login?redirect=%2Fcheckout`. Authentication preserves that destination and selections. Signed-in users review a server quote and explicitly confirm simulated payment. The backend independently validates IDs, quantities, prices and stock in an atomic transaction; localStorage cannot authorize a price or reserve inventory. See [checkout.md](checkout.md).
+
+Before confirmation, a validated `pending_checkout` marker with only token/user ID is saved beside `items`. Unknown outcomes preserve it to recover the same purchase after refresh. Success deducts purchased quantities and clears the marker in one write, preserving other offers/additional units. An old completed quote cannot clear a later cart. Delivered codes are never stored locally.
 
 ## Verification
 
@@ -88,7 +90,7 @@ Use `npm` on Linux. Optional API HTTP checks: `php backend/tests/api.php http://
 
 Browser checks in development and the production build cover guest additions, different sellers, repeated additions, games/gift cards, images/metadata, quantity validation, removal/clear, totals, reload persistence, header count, price/stock changes, unavailable/error states and retry, forged storage, login/registration/Buy now returns, cross-tab changes, rapid additions, clearing during an add, storage denial and responsive layouts from 320px to 1440px. Existing homepage, Store, Product Details and authentication regressions are retained. Browser tooling/screenshots are ignored local artifacts. Authentication browser tests verify the isolated test-server marker before account mutations. All original database tables are compared with a pre-test snapshot; actual users/orders/keys are untouched.
 
-For a manual check, add two sellers for `/products/1`, add `/products/16`, inspect quantities/prices at `/cart`, refresh, adjust/remove items and proceed as a guest. Register or log in and check that the destination and cart survive. Checkout should still be a placeholder. Use browser network mocks for sold-out/changed-price cases instead of changing real inventory.
+For a manual check, add two sellers and a gift card, inspect `/cart`, refresh/adjust and proceed as a guest. Authenticate, review and explicitly confirm simulated payment. Verify purchased-quantity deduction and keys in history. Use isolated/network fixtures for failures or shortages instead of editing actual inventory.
 
 Commit and push before the usual SSH update:
 

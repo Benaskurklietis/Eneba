@@ -1,8 +1,6 @@
 import { Link } from 'react-router'
 
 const pageContent = {
-  orders: ['Order history', 'Your past purchases will appear here once checkout and order history are implemented.'],
-  checkout: ['Checkout', 'Simulated checkout is coming soon.'],
   missing: ['Page not found', 'We couldn’t find the page you’re looking for.'],
 }
 

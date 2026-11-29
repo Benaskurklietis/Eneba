@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './context.js'
 
@@ -25,5 +25,6 @@ export default function RequireAuth() {
     const target = location.pathname + location.search + location.hash
     return <Navigate to={`/login?redirect=${encodeURIComponent(target)}`} replace />
   }
-  return <Outlet />
+  // An account switch must unmount pages containing another account's keys.
+  return <Fragment key={user.id}><Outlet /></Fragment>
 }

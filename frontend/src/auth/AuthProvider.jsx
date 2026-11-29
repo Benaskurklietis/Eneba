@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { authError, authRequest } from '../api/auth.js'
+import { authError, authRequest, sessionRequest } from '../api/auth.js'
 import { AuthContext } from './context.js'
 
 export function AuthProvider({ children }) {
@@ -40,6 +40,16 @@ export function AuthProvider({ children }) {
     return result.payload.data.user
   }), [enqueue, readSession])
 
+  // Reuse the in-memory CSRF token and cookie queue for private purchase APIs.
+  const request = useCallback((endpoint, options = {}) => enqueue(async () => {
+    if (!token.current) await readSession()
+    const result = await sessionRequest(endpoint, { ...options, token: token.current })
+    if (result.token) token.current = result.token
+    if (result.status === 401) setSession({ status: 'ready', user: null })
+    if (result.status < 200 || result.status >= 300) throw authError(result)
+    return result.payload
+  }), [enqueue, readSession])
+
   useEffect(() => {
     refresh().catch(() => {})
     const onFocus = () => { refresh().catch(() => {}) }
@@ -47,5 +57,5 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('focus', onFocus)
   }, [refresh])
 
-  return <AuthContext.Provider value={{ ...session, refresh, submit }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ ...session, refresh, submit, request }}>{children}</AuthContext.Provider>
 }

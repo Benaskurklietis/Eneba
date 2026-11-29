@@ -1,6 +1,6 @@
 # Store and search
 
-The Store at `/store` uses the existing `/api/products` and `/api/filters` endpoints. Product cards, header, footer and visual variables are shared with the homepage. Cards open the functional [Product Details page](product.md); browser Back restores the previous filtered Store URL. Store browsing remains public. Seller offers can now be added from Product Details to the [cart](cart.md); checkout processing remains deferred.
+The Store uses `/api/products` and `/api/filters`, sharing cards/layout/styles with the homepage. Cards open [Product Details](product.md); browser Back restores filters. Browsing stays public, seller offers enter the [cart](cart.md), and authenticated [simulated checkout](checkout.md) completes purchases.
 
 ## Files
 

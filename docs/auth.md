@@ -1,6 +1,6 @@
 # Authentication
 
-Accounts use the existing SQLite `users` table and PHP sessions. The homepage, Store, Product Details and [cart](cart.md) remain public. `/orders` and `/checkout` require login but still display future-feature placeholders. Purchasing, order retrieval, password reset and email verification remain deferred.
+Accounts use existing SQLite users and PHP sessions. Browsing and the [cart](cart.md) remain public. Checkout/history/details and purchased keys require login; [checkout.md](checkout.md) describes their APIs. Password reset and email verification remain deferred.
 
 ## Files and responsibilities
 
@@ -13,12 +13,12 @@ Accounts use the existing SQLite `users` table and PHP sessions. The homepage, S
 | `frontend/src/api/auth.js` | Same-origin GET/POST requests, timeout and server validation errors |
 | `frontend/src/auth/AuthProvider.jsx` | Shared user/session state and serialized authentication requests |
 | `frontend/src/auth/context.js` | Context and `useAuth` hook shared with forms/header/route guard |
-| `frontend/src/auth/RequireAuth.jsx` | Checks the server before showing either protected placeholder |
+| `frontend/src/auth/RequireAuth.jsx` | Checks login before private pages and remounts protected content on account changes |
 | `frontend/src/auth/redirect.js` | Validates local return destinations |
 | `frontend/src/pages/AuthPage.jsx` | Login and registration forms, confirmation and error messages |
 | `backend/tests/auth.php` / `auth-router.php` | HTTP/session tests against a fresh temporary database and session directory |
 
-No package or external authentication service was added. Public API helpers and response envelopes are reused, while the public catalog connection remains `query_only`. Authentication requests alone can write users and attempt counters. Product controls now add to the separate browser cart; no purchase processing is implemented.
+No external auth service/package was added. Public catalog connections remain `query_only`. Auth writes users/attempt counters; private purchase POSTs separately write quote/order data after session/CSRF checks. Product controls add to the browser cart before explicit checkout confirmation.
 
 ## API contract
 
@@ -104,7 +104,7 @@ This is basic protection suited to the small demo. Shared IPs can share a limit.
 
 The header shows the account/orders link and logout button when signed in. Registration and login share a responsive form with appropriate autofill labels, inline field errors and service errors. Login failures retain the form for correction; a failed logout keeps the current user visible. Session-service failures show retry instead of granting access.
 
-`RequireAuth` rechecks `/me` on entry to `/checkout` or `/orders`. Guests go to `/login?redirect=...`; switching between login and registration preserves that destination, including query/hash. Success returns to the intended protected page. Only local `/orders` and `/checkout` destinations are accepted, preventing arbitrary external return URLs. Direct login/registration otherwise returns to `/`. Route guards control these placeholder pages only; each future checkout/order API must independently call `requireAuthenticatedUser()` and validate CSRF on writes.
+`RequireAuth` checks login on entry to checkout/history/details. Login/registration preserve those local destinations, including quote URLs and `/orders/{id}`; external return URLs are rejected. APIs independently enforce session identity and CSRF on writes. `AuthProvider.request()` reuses its token/queue and clears login state on 401. Protected content remounts on account changes, with private results tied to account/route identity, so old keys are not displayed under another account.
 
 ## Testing and updating
 
@@ -124,7 +124,7 @@ Tests passed on PHP **8.4.28 and 8.5.13**: valid registration/login, normalized 
 
 Browser checks cover empty/short/mismatched input, duplicate email, wrong password, registration/login return destinations, reload persistence, logged-in header, logout, shared-cookie tab logout, forged logout rejection, public browsing, unsafe redirect rejection, service failure/retry, rate-limit messages and widths 320–1440px. The same auth checks run against development and the production build; homepage/Store/Product Details regressions remain covered. Browser tooling and screenshots are ignored local artifacts, with no runtime dependency added.
 
-For a manual check, open `/checkout` as a guest, register through its login link, refresh, open your header account link and log out. Then log back in, try a wrong password and a duplicate email, and verify public browsing and cart actions still work signed out. Checkout/order pages remain placeholders; cart selections survive authentication and logout.
+For a manual check, open checkout as a guest, register, refresh, open **My orders** and log out. Test wrong passwords/duplicate emails and verify public browsing/cart actions remain available. Quote/order destinations survive login; delivered keys disappear on logout.
 
 After committing/pushing, use the existing SSH workflow:
 

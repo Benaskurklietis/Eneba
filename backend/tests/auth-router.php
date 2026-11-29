@@ -10,19 +10,13 @@ if (PHP_SAPI !== 'cli-server' || !$fixture || !is_dir($fixture)) {
 }
 header('X-Auth-Test-Fixture: 1');
 require_once __DIR__ . '/../src/database.php';
-require_once __DIR__ . '/../src/api.php';
-require_once __DIR__ . '/../src/auth/api.php';
+require_once __DIR__ . '/../src/router.php';
 
 try {
     $database = getDatabase($fixture . '/app.sqlite');
     $path = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $query = parseApiQuery($_SERVER['QUERY_STRING'] ?? '');
-    if (str_starts_with($path, '/api/auth/')) {
-        $response = handleAuthRequest($database, $_SERVER['REQUEST_METHOD'], $path, $query, $fixture . '/sessions');
-    } else {
-        $database->exec('PRAGMA query_only = ON');
-        $response = handleApiRequest($database, $_SERVER['REQUEST_METHOD'], $path, $query);
-    }
+    $response = dispatchApiRequest($database, $_SERVER['REQUEST_METHOD'], $path, $query, $fixture . '/sessions');
     sendApiResponse($response);
 } catch (Throwable $error) {
     sendApiResponse(apiExceptionResponse($error));

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CartContext } from './context.js'
-import { CART_KEY, MAX_LINES, MAX_QUANTITY, cartLines, cartSummary, parseCart, validId } from './model.js'
+import { CART_KEY, MAX_LINES, MAX_QUANTITY, cartLines, cartSummary, parseCart, parsePendingCheckout, removePurchasedItems, validId } from './model.js'
 import { loadCartProduct } from './api.js'
 
 const storageMessage = 'Your browser cannot save the cart. It will only last while this page stays open.'
 function initialCart() {
-  try { return { ...parseCart(localStorage.getItem(CART_KEY)), storageWarning: '' } }
-  catch { return { items: [], notice: '', storageWarning: storageMessage } }
+  try {
+    const raw = localStorage.getItem(CART_KEY)
+    return { ...parseCart(raw), pendingCheckout: parsePendingCheckout(raw), storageWarning: '' }
+  } catch { return { items: [], pendingCheckout: null, notice: '', storageWarning: storageMessage } }
 }
 
 export function CartProvider({ children }) {
@@ -17,6 +19,8 @@ export function CartProvider({ children }) {
   const [pending, setPending] = useState(0)
   const [notice, setNotice] = useState(initial.notice)
   const [storageWarning, setStorageWarning] = useState(initial.storageWarning)
+  const [pendingCheckout, setPendingCheckout] = useState(initial.pendingCheckout)
+  const pendingCheckoutRef = useRef(initial.pendingCheckout)
   const itemsRef = useRef(items)
   const recordsRef = useRef(records)
   const revision = useRef(0)
@@ -31,7 +35,11 @@ export function CartProvider({ children }) {
     if (cancelAdds) editEpoch.current++
     setItems(next)
     if (!external) {
-      try { localStorage.setItem(CART_KEY, JSON.stringify({ version: 1, items: next })); setStorageWarning('') }
+      try {
+        localStorage.setItem(CART_KEY, JSON.stringify({ version: 1, items: next,
+          ...(pendingCheckoutRef.current ? { pending_checkout: pendingCheckoutRef.current } : {}) }))
+        setStorageWarning('')
+      }
       catch { setStorageWarning(storageMessage) }
     }
   }, [])
@@ -80,6 +88,8 @@ export function CartProvider({ children }) {
       catch { setStorageWarning(storageMessage); return }
       if (event.key !== CART_KEY && event.key !== null) return
       const loaded = parseCart(event.key === null ? null : event.newValue)
+      pendingCheckoutRef.current = parsePendingCheckout(event.key === null ? null : event.newValue)
+      setPendingCheckout(pendingCheckoutRef.current)
       setNotice(loaded.notice)
       save(loaded.items, { external: true })
       refresh()
@@ -93,6 +103,31 @@ export function CartProvider({ children }) {
       flight.current = null
     }
   }, [save, refresh])
+
+  const beginCheckout = useCallback((token, userId) => {
+    const previous = pendingCheckoutRef.current
+    if (previous && (previous.token !== token || previous.user_id !== userId)) return false
+    pendingCheckoutRef.current = { token, user_id: userId }
+    setPendingCheckout(pendingCheckoutRef.current)
+    save(itemsRef.current)
+    return true
+  }, [save])
+
+  const finishCheckout = useCallback((order, token, userId) => {
+    const previous = pendingCheckoutRef.current
+    if (previous?.token !== token || previous?.user_id !== userId) return
+    // The pending marker and deducted quantities are persisted in ONE write.
+    // Reloading an old completed quote must not clear newly added cart items.
+    pendingCheckoutRef.current = null; setPendingCheckout(null)
+    save(removePurchasedItems(itemsRef.current, order.items))
+    refresh()
+  }, [save, refresh])
+
+  const abandonCheckout = useCallback((token, userId) => {
+    if (pendingCheckoutRef.current?.token !== token || pendingCheckoutRef.current?.user_id !== userId) return
+    pendingCheckoutRef.current = null; setPendingCheckout(null)
+    save(itemsRef.current)
+  }, [save])
 
   const addOffer = useCallback((productId, offerId) => {
     const epoch = editEpoch.current
@@ -152,7 +187,8 @@ export function CartProvider({ children }) {
   }
 
   const lines = cartLines(items, records)
-  return <CartContext.Provider value={{ lines, ...cartSummary(lines), checking, pending, notice, storageWarning,
+  return <CartContext.Provider value={{ lines, ...cartSummary(lines), checking, pending, notice, storageWarning, pendingCheckout,
+    beginCheckout, finishCheckout, abandonCheckout,
     addOffer, setQuantity, refresh, prepareCheckout,
     remove: (id) => save(itemsRef.current.filter((item) => item.offer_id !== id)),
     clear: () => { save([]); setNotice(''); refresh() },

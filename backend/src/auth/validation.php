@@ -2,26 +2,6 @@
 
 declare(strict_types=1);
 
-function authJsonBody(): array
-{
-    if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
-        throw new ApiException(415, 'unsupported_media_type', 'Send account details as JSON.');
-    }
-    $raw = file_get_contents('php://input', false, null, 0, 4097);
-    if ($raw === false || strlen($raw) > 4096) {
-        throw new ApiException(413, 'body_too_large', 'The request is too large.');
-    }
-    try {
-        $value = json_decode($raw, false, 32, JSON_THROW_ON_ERROR);
-    } catch (JsonException) {
-        throw new ApiException(400, 'invalid_json', 'The request must contain valid JSON.');
-    }
-    if (!$value instanceof stdClass) {
-        throw new ApiException(400, 'invalid_json', 'The request must be a JSON object.');
-    }
-    return (array) $value;
-}
-
 function authCredentials(array $input, bool $registration): array
 {
     $allowed = $registration ? ['email', 'password', 'password_confirmation'] : ['email', 'password'];

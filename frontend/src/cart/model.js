@@ -5,6 +5,22 @@ const MAX_INTEGER = 2147483647
 export const validId = (value) => Number.isInteger(value) && value > 0 && value <= MAX_INTEGER
 export const validPrice = validId
 
+export function parsePendingCheckout(raw) {
+  try {
+    if (typeof raw !== 'string' || raw.length > 25000) return null
+    const root = JSON.parse(raw)
+    const value = root?.pending_checkout
+    if (root.version !== 1 || !validId(value?.user_id) || typeof value?.token !== 'string' || !/^[a-f0-9]{64}$/.test(value.token)) return null
+    return { token: value.token, user_id: value.user_id }
+  } catch { return null }
+}
+
+export function removePurchasedItems(items, purchased) {
+  const quantities = new Map()
+  for (const line of purchased) quantities.set(line.offer_id, (quantities.get(line.offer_id) ?? 0) + line.quantity)
+  return items.map((item) => ({ ...item, quantity: Math.max(0, item.quantity - (quantities.get(item.offer_id) ?? 0)) })).filter((item) => item.quantity > 0)
+}
+
 // localStorage is only a list of selections. Discard all unrecognized data;
 // even the optional price reference is never used to calculate a total.
 export function parseCart(raw) {

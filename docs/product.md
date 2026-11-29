@@ -1,6 +1,6 @@
 # Product Details
 
-The route `/products/{id}` displays product details for games and gift cards, using real data from the existing PHP API. Browsing remains public. Seller controls now integrate with the [shopping cart](cart.md); authentication is required to continue to checkout. Purchase processing remains deferred.
+Product details use real API data and remain public. Seller controls lead through the [cart](cart.md) to authenticated [simulated checkout](checkout.md).
 
 ## Files and responsibilities
 
@@ -48,11 +48,11 @@ IDs follow the API's canonical positive decimal integer format, maximum 21474836
 
 Each request uses the existing 15-second timeout and unmount cancellation. Changing product routes clears the previous page state. Data for the previous product cannot replace the new route's results. Both requests start independently, so an offers request can complete before product details without rendering an unrelated seller.
 
-The endpoints are separate database snapshots. A successful empty offers list is authoritative for current availability, even if a previous product response still had a price. If a nonempty offers response disagrees with the product's lowest price/availability flag, the UI asks for **Refresh availability** rather than calculating a new discount in JavaScript. Refreshing availability requests both endpoints again. This keeps display behavior clear when stock changes between reads; actual atomic checkout validation belongs to the future checkout service.
+Product/offer reads are separate snapshots. Empty offers determine availability; mismatched prices request a refresh rather than an invented discount. Actual prices and stock are independently revalidated during transactional checkout.
 
 ## Cart controls
 
-Every available offer, including the highlight, has **Add to cart** and **Buy now** buttons tied to its offer ID. They refresh the selected offer before adding, report unavailable stock or changed prices, and disable while their request is pending. Add to cart shows a confirmation/link; Buy now continues through a fresh cart check to the protected checkout placeholder. Guests may add and are redirected through login before checkout. See [cart.md](cart.md) for quantities, persistence, totals and validation. No digital key IDs/codes or purchase mutations are involved.
+Available offers have seller-specific **Add to cart** / **Buy now** controls that refresh stock/prices. Adding does not purchase or expose codes. Buy now leads through a cart check/login to server review; only explicit simulated-payment confirmation allocates keys. See [cart.md](cart.md) and [checkout.md](checkout.md).
 
 Unavailable products do not show purchase controls. Error retry and availability refresh controls remain functional read-only actions.
 

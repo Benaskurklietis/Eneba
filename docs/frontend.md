@@ -1,6 +1,6 @@
 # Shared layout and homepage
 
-The frontend displays an API-driven homepage, Store and Product Details page. It uses React, JavaScript, React Router and plain CSS. No new npm dependency was added. See [store.md](store.md) for Store/search, [product.md](product.md) for product data/offers, and [auth.md](auth.md) for shared sessions, account forms and protected placeholders.
+The frontend displays browsing, cart, checkout and private orders using React, JavaScript, React Router and plain CSS. No new npm dependency was added. See [store.md](store.md), [product.md](product.md), [auth.md](auth.md), [cart.md](cart.md) and [checkout.md](checkout.md) for the feature flows.
 
 The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
 
@@ -66,8 +66,9 @@ Each entire card is one accessible link to the functional `/products/{id}` detai
 | `/login` | Sign-in form; returns to a validated protected destination |
 | `/register` | Registration with password confirmation and automatic login |
 | `/cart` | Guest-accessible offer-based cart, current API prices/stock, quantities and persisted selections |
-| `/orders` | Order-history placeholder, requires login |
-| `/checkout` | Checkout placeholder, requires login |
+| `/orders` | Owned paginated history, requires login |
+| `/orders/:id` | Owned confirmation/details and copyable delivered demo keys |
+| `/checkout` | Server quote and explicit simulated payment; restores quote URL on refresh |
 | Other paths | Shared-layout not-found page |
 
 Submitting the header form trims the input, encodes it with `URLSearchParams` and navigates to the Store. When already on the Store, it preserves filters/sort/page size, changes or clears `q`, and resets the page. From other pages it starts a fresh catalog search. The form reflects the URL query during back/forward navigation. The Store fetches the results; the header does not fetch live suggestions. Query text is rendered through React's escaping.
@@ -76,7 +77,7 @@ Category links, gift-card links and database banner links now apply real Store U
 
 The header/footer remain mounted around pages via React Router's `Outlet`. Footer section links navigate to `/#best-sellers` and `/#deals`. Direct URLs and refreshes work through Vite's development fallback and the existing Apache `.htaccess` in production.
 
-Header scroll handling follows pathname/anchor changes, so editing Store filters does not jump to the top. Pagination links scroll to the results area. Product breadcrumbs link to Home and the unfiltered Store; browser Back returns to the previous filtered Store URL. The header uses shared authentication state for account/logout controls and cart context for the quantity badge. See [cart.md](cart.md) for the new cart files and interactions. Checkout/order history remain protected placeholders. Public loading does not wait for authentication.
+Header scroll handling preserves Store filters/anchors and browser Back behavior. The header shares auth/cart state and adds **My orders** when signed in. Private checkout/history/details restore their destination after login. Public loading remains independent. See [checkout.md](checkout.md) for account-scoped requests, delivered keys and recovery.
 
 ## Responsive styles and accessibility
 

@@ -1,6 +1,6 @@
 # Database design
 
-This guide covers the SQLite schema and repeatable demo data. The public read-only endpoints are documented in [api.md](api.md); the homepage/layout in [frontend.md](frontend.md); the Store in [store.md](store.md); Product Details in [product.md](product.md); and authentication in [auth.md](auth.md). Checkout processing remains deferred.
+This guide covers schema and repeatable data. See [api.md](api.md), [frontend.md](frontend.md), [store.md](store.md), [product.md](product.md), [auth.md](auth.md) and [checkout.md](checkout.md) for browsing, sessions, atomic purchases and private orders.
 
 ## Relationships
 
@@ -10,6 +10,8 @@ erDiagram
     sellers ||--o{ offers : lists
     offers ||--o{ digital_keys : stocks
     users ||--o{ orders : places
+    users ||--o{ checkout_requests : reviews
+    orders |o--o| checkout_requests : receipt
     orders ||--o{ order_items : contains
     offers ||--o{ order_items : purchased_as
     digital_keys ||--o| order_items : delivered_once
@@ -34,6 +36,7 @@ erDiagram
 | `order_items` | One purchased offer, one unique key, purchase price and product/seller name snapshots. Two copies of a game are two rows, with different keys. |
 | `banners` | Title, subtitle, local image path, internal link, button text, sort order and active flag. All display content comes from stored data later. |
 | `auth_rate_limits` | Added with authentication: hashed email/IP key, positive attempt count and integer Unix window start. A 15-minute counter persists across new sessions. No passwords or session IDs. |
+| `checkout_requests` | Hashed quote token, owner, server quote JSON, creation/expiry times and unique completed order link. Durable retries recover the same order. No cart or duplicate key inventory. |
 
 The schema uses integer primary keys and stable seed IDs. Slugs, seller names, emails, product/seller offer pairs and digital key codes have additional uniqueness constraints where appropriate. All foreign keys use `ON DELETE RESTRICT` to prevent deleting referenced records. Indexes cover the main foreign-key lookups, order history, sales ordering and banner ordering.
 
@@ -65,9 +68,9 @@ WHERE NOT EXISTS (
 );
 ```
 
-Do not expose unpurchased key codes through catalog endpoints. Later checkout must require authentication, start a write transaction, check active offers and available keys, create the order/items with snapshots, update product sales counts and commit together. The unique key constraint is a final safeguard against concurrent double allocation. No checkout implementation is included now.
+Catalog endpoints never expose codes. Checkout now authenticates, checks its server quote under `BEGIN IMMEDIATE`, allocates unsold keys, snapshots names/prices, updates sales and commits the order/receipt together. Existing unique/composite constraints prevent double/wrong-offer delivery. Only owned private details return purchased codes; see [checkout.md](checkout.md).
 
-Orders are completed purchases only. The future checkout transaction must create at least one item before committing; the current schema alone does not prohibit an empty order. Order items should be treated as purchase history, not deleted to restock inventory. A later refund system would need an explicit design.
+Orders are completed purchases only. Checkout requires a nonempty valid selection and inserts every unit before commit; the schema alone does not prohibit empty orders. Items are history, not rows to delete for restocking. Refunds would need an explicit design.
 
 ## Seeded data
 
@@ -139,4 +142,4 @@ Every homepage section gets its content through its own retrieval service and en
 | `/api/homepage/best-sellers` | `products.sales_count`, joined to available active offers |
 | `/api/homepage/deals` | Original product prices compared with minimum available active offer prices |
 
-These services share one SQLite database while serving their sections independently. The React homepage fetches each section separately, without embedded product/banner arrays. The Store consumes the catalog/filter endpoints, including bounded typo-tolerant name search and URL-based state. Product Details consumes existing product/offer endpoints. Authentication uses the existing users table and separate rate-limit metadata; checkout will be implemented in a later step.
+Homepage services still retrieve independently from the shared database. Store/product/cart use public catalog/offer reads; auth uses users/rate metadata; checkout writes atomic purchases and durable receipt links. Completed sales/key assignments immediately affect public rankings, prices and stock counts.

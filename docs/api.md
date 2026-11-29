@@ -1,6 +1,6 @@
 # Public read-only REST API
 
-These catalog/homepage routes remain public. The separate registration, login, logout and session endpoints are documented in [auth.md](auth.md), including CSRF headers, POST bodies and authentication status codes.
+These catalog/homepage routes remain public and never expose codes. [auth.md](auth.md) covers sessions/CSRF; [checkout.md](checkout.md) documents private quotes, confirmation, history and owned key retrieval.
 
 Start the PHP server from the repository root after database initialization:
 

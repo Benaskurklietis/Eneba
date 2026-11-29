@@ -23,7 +23,7 @@ function handleAuthRequest(PDO $database, string $method, string $path, array $q
             $response = apiSuccess(['user' => requireAuthenticatedUser($database)]);
         } else {
             validateAuthCsrf();
-            $input = authJsonBody();
+            $input = readJsonBody();
             if ($path === '/api/auth/register') {
                 $response = apiSuccess(['user' => registerAuthUser($database, $input)]);
                 $response['status'] = 201;
