@@ -71,10 +71,30 @@ ON CONFLICT(id) DO NOTHING;
 INSERT INTO banners
     (id, slug, title, subtitle, image_path, link_path, button_text, sort_order)
 VALUES
-    (1, 'explore-games', 'Find your next adventure', 'Explore our demo game collection across PC and consoles.', '/images/banners/catalog.svg', '/store?type=game', 'Explore games', 1),
-    (2, 'discover-deals', 'Discover demo deals', 'Compare fictional seller offers and find a price that suits you.', '/images/banners/catalog.svg', '/store?sort=discount', 'See deals', 2),
-    (3, 'digital-gifts', 'A digital gift for every player', 'Browse demo EUR gift cards for popular gaming platforms.', '/images/banners/catalog.svg', '/store?type=gift_card', 'Browse gift cards', 3)
+    (1, 'explore-games', 'Find your next adventure', 'Discover great games for PC and console.', '/images/banners/catalog.svg', '/store?type=game', 'Explore games', 1),
+    (2, 'discover-deals', 'Discover great deals', 'Compare offers and find your next game for less.', '/images/banners/catalog.svg', '/store?sort=discount', 'See deals', 2),
+    (3, 'digital-gifts', 'Give the gift of choice', 'Gift cards for Steam, PlayStation, Xbox and Nintendo.', '/images/banners/catalog.svg', '/store?type=gift_card', 'Browse gift cards', 3)
 ON CONFLICT(id) DO NOTHING;
+
+-- Refresh only the original banner copy on existing installations. Matching both
+-- old text fields preserves custom copy; links, artwork and all purchase data stay intact.
+UPDATE banners
+SET subtitle = 'Discover great games for PC and console.'
+WHERE id = 1 AND slug = 'explore-games'
+  AND title = 'Find your next adventure'
+  AND subtitle = 'Explore our demo game collection across PC and consoles.';
+
+UPDATE banners
+SET title = 'Discover great deals', subtitle = 'Compare offers and find your next game for less.'
+WHERE id = 2 AND slug = 'discover-deals'
+  AND title = 'Discover demo deals'
+  AND subtitle = 'Compare fictional seller offers and find a price that suits you.';
+
+UPDATE banners
+SET title = 'Give the gift of choice', subtitle = 'Gift cards for Steam, PlayStation, Xbox and Nintendo.'
+WHERE id = 3 AND slug = 'digital-gifts'
+  AND title = 'A digital gift for every player'
+  AND subtitle = 'Browse demo EUR gift cards for popular gaming platforms.';
 
 -- Intentionally no demo accounts or orders: registration must hash passwords
 -- with PHP password_hash(), and orders will be created by simulated checkout.

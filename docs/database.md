@@ -97,18 +97,18 @@ From the repository root with PHP available:
 php backend/database/initialize.php
 ```
 
-`initialize.php` enables the application connection settings, verifies the SQLite version and foreign-key enforcement, then runs `schema.sql` and `seed.sql` in one transaction. `CREATE TABLE/INDEX IF NOT EXISTS` creates missing objects. Fixed IDs and targeted `ON CONFLICT(id) DO NOTHING` inserts leave existing rows unchanged. Unexpected conflicts fail the initialization and roll back its changes, rather than hiding invalid data. See [SQLite UPSERT](https://www.sqlite.org/lang_upsert.html) and [STRICT tables](https://www.sqlite.org/stricttables.html).
+`initialize.php` enables the application connection settings, verifies the SQLite version and foreign-key enforcement, then runs `schema.sql` and `seed.sql` in one transaction. `CREATE TABLE/INDEX IF NOT EXISTS` creates missing objects. Fixed IDs and targeted `ON CONFLICT(id) DO NOTHING` inserts preserve existing rows. The final styling update adds three guarded banner-copy updates: they match the original ID, slug, title and subtitle and change only the text. Existing custom copy, links, images and activation flags are preserved. Fresh installations receive the same new copy directly. Unexpected conflicts fail the initialization and roll back its changes, rather than hiding invalid data. See [SQLite UPSERT](https://www.sqlite.org/lang_upsert.html) and [STRICT tables](https://www.sqlite.org/stricttables.html).
 
 Reinitialization does not:
 
-- reset edited product details, sales counts, offer prices, active flags or banner text;
+- reset edited product details, sales counts, offer prices, active flags or custom banner text;
 - remove or rewrite users, hashes, orders, order items or delivered key codes;
 - create a new batch of ten available keys after a purchase;
 - add demo keys to offers created outside the seed dataset.
 
 A delivered key remains in `digital_keys` and its order item remains linked, so it stays unavailable. This is **ten initial keys per seed offer**, not a promise to maintain ten unsold keys forever.
 
-The files rebuild an empty database or safely reapply missing seed rows. They are not a schema migration system: changing `schema.sql` will not alter columns in an existing table, and editing `seed.sql` will not overwrite an existing row. Future schema changes need explicit migrations. Do not delete the development database to apply a schema change once it contains user/order data.
+The files rebuild an empty database or safely reapply missing seed rows. Editing seed insert values alone does not overwrite existing rows; the banner refresh is an explicit, repeatable data update guarded by the old text. These files are not a schema migration system: changing `schema.sql` will not alter columns in an existing table. Future schema changes need explicit migrations. Do not delete the development database to apply an update once it contains user/order data.
 
 ## Images
 

@@ -4,6 +4,8 @@ A marketplace project using React, JavaScript, CSS, PHP, SQLite and a REST API. 
 
 The current milestone completes **checkout, simulated payment, demo key delivery and order history**. Guests build a cart; signed-in users review server prices and confirm a simulated purchase. Orders deliver one unique demo key per unit and remain in private order history. No real money or payment details are involved. See [the checkout guide](docs/checkout.md) for API examples, transactions, duplicate-submit protection, recovery and tests; [cart](docs/cart.md) and [authentication](docs/auth.md) cover shared browser/session state.
 
+The November 29 visual update applies the requested purple/yellow palette across the shared layout and pages, improves banner typography/spacing and aligns product-card metadata and prices. Final adjustments use `#4618AC` for both page and main header, `#341281` for navigation and `#FAD318` for yellow accents. Banners are slightly shorter and use more natural database-supplied copy; the footer and checkout keep their demo notices. **Official cover replacement remains incomplete:** the earlier source review did not verify suitable permissions, so existing placeholders remain. See [image-sources.md](docs/image-sources.md) and the styling decisions in [frontend.md](docs/frontend.md). Feature behavior and image paths are unchanged; only original default banner copy is refreshed in SQLite.
+
 The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
 
 Final submission must include:
@@ -12,7 +14,7 @@ Final submission must include:
 - Public application on alwaysdata's free plan: [benasmarketplace.alwaysdata.net](https://benasmarketplace.alwaysdata.net).
 - The [full AI conversation history](docs/ai-conversation.md), refreshed before submission.
 
-The existing application and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish the purchase-flow milestone.
+The existing application and update script were successfully tested on alwaysdata on November 28, 2026. After committing/pushing new changes, use the normal server update below to publish the visual update.
 
 ## Tools checked on November 27, 2026
 
@@ -250,11 +252,11 @@ php backend/tests/database.php
 
 Initialization creates `backend/storage/app.sqlite` and seeds **20 products (15 games, 5 gift cards), 5 fictional sellers, 61 offers (2–4 per product), 610 unique invalid demo keys (10 per offer), and 3 banners**. SQLite 3.37+ with PDO SQLite is required; this computer uses SQLite 3.54.1. All monetary values are integer EUR cents, not decimal currency values. Prices, sales, platform/region restrictions, sellers and keys are fictional demo data.
 
-You can run initialization repeatedly. It inserts only missing seed IDs, leaves existing data unchanged and rolls back on unexpected conflicts. It does not delete users/orders, reset edited prices or sales, or replenish sold inventory. A key is sold when referenced by an order item; unique and composite foreign-key constraints prevent assigning it twice or to the wrong offer. Existing rows retain their original IDs, even if `seed.sql` is edited. Schema changes will need migrations; `CREATE TABLE IF NOT EXISTS` does not upgrade existing tables.
+You can run initialization repeatedly. It inserts missing seed IDs and rolls back on unexpected conflicts. The final styling update also refreshes the three banners only when their title/subtitle still exactly match the original defaults; custom copy and other banner fields are preserved. It does not delete users/orders, reset edited prices or sales, or replenish sold inventory. A key is sold when referenced by an order item; unique and composite foreign-key constraints prevent assigning it twice or to the wrong offer. Existing rows retain their original IDs. Schema changes will need migrations; `CREATE TABLE IF NOT EXISTS` does not upgrade existing tables. Run `php backend/database/initialize.php` once locally to refresh the banner copy; the normal server deployment runs it automatically after making a backup.
 
 The test command uses separate **in-memory databases**, leaving your development file untouched. It checks seeded data, relationships, invalid values, sold keys, repeated initialization with users/orders, historical purchase snapshots and transaction rollback. See [docs/database.md](docs/database.md) for the relationship diagram, table explanations and important limits.
 
-All **20 product images are temporary original SVG placeholders**, stored locally in `frontend/public/images/products/`. No suitable permission to redistribute official artwork in this marketplace demo was verified during sourcing. The source investigation and asset manifest are in [docs/image-sources.md](docs/image-sources.md). The banner uses original geometric artwork. To recreate missing placeholder files without overwriting existing images:
+All **20 product images are temporary original SVG placeholders**, stored locally in `frontend/public/images/products/`. The November 29 review of Cyberpunk 2077, The Witcher 3, Minecraft, Elden Ring, Red Dead Redemption 2 and Stardew Valley did not verify suitable permission to redistribute their official covers in this public marketplace demo. The detailed source/permission decisions and unchanged asset manifest are in [docs/image-sources.md](docs/image-sources.md). No external or AI-generated artwork was added. Existing and freshly seeded databases use the same local image paths; this styling update requires no image-path migration. The banner uses original geometric artwork. To recreate missing placeholder files without overwriting existing images:
 
 ```powershell
 php backend/database/generate-placeholders.php
@@ -409,7 +411,7 @@ The script does not pull Git itself. `--ff-only` stops if the server branch has 
 1. Runs `npm ci`, frontend lint, dependency-free cart/checkout tests (`npm test`) and `npm run build`.
 2. Runs isolated database, API, authentication and checkout tests. Auth/checkout use temporary loopback servers and require PHP CLI `proc_open`; checkout also runs independent concurrent PHP workers. Tests do not modify the live database.
 3. If `app.sqlite` exists, creates a uniquely named snapshot in `backend/backups/` using SQLite [`VACUUM INTO`](https://www.sqlite.org/lang_vacuum.html), which creates a consistent backup without replacing the live file. Backup files are private and ignored by Git. Only PDO SQLite is required.
-4. Runs repeatable initialization, preserving existing accounts/orders/edits/sold keys. This milestone adds only `checkout_requests` and its index. Future existing-column changes need explicit migrations.
+4. Runs repeatable initialization, preserving existing accounts/orders/edits/sold keys. It refreshes only banner copy still matching the original defaults. The purchase-flow milestone adds `checkout_requests` and its index. Future schema changes need explicit migrations.
 5. Copies frontend build files into `backend/public/`, preserving `.htaccess` and `index.php`. Copies assets first, then publishes `index.html` with a rename so the new HTML appears only after its assets exist.
 
 A failed command stops the script with a nonzero exit code. If build/tests fail, it does not copy a new frontend or initialize the live database. Published assets are not deleted: old hashed JS/CSS files remain available for already-open browser pages. Backups are not automatically restored, since that could discard subsequent purchases. Backups and old assets accumulate; review disk use on the free plan and remove obsolete files deliberately when no longer needed.

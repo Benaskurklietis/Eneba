@@ -79,7 +79,7 @@ try {
         echo "\nDatabase backup: $backup\n";
     }
 
-    // Existing rows are preserved by the initializer's insert-only seed logic.
+    // Preserve live data; also refresh any banner copy still matching the original defaults.
     deploymentCommand($php . ' backend/database/initialize.php');
     copyFrontendBuild($projectRoot . '/frontend/dist', $projectRoot . '/backend/public');
     echo "\nDeployment complete. Check the public page, /api/health and a React route refresh.\n";

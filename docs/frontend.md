@@ -4,6 +4,36 @@ The frontend displays browsing, cart, checkout and private orders using React, J
 
 The visual direction follows the requested purple backgrounds, dark cards, white text, yellow buttons and centered layout. The original **Benas Market** logo is an inline geometric SVG and text, rather than a copied Eneba logo. Screenshot attachments were not visible in this conversation, so the written brief guided the implementation. Existing local placeholder product images and the geometric banner image remain unchanged.
 
+## Visual polish, November 29
+
+The update uses shared CSS, database banner copy and documentation. The original layout, branding, API requests and purchase flows are preserved. The earlier official-cover investigation is recorded in [the source review](image-sources.md); no additional artwork investigation was performed for the final styling adjustments.
+
+The existing variables in `src/index.css` now use:
+
+| Role | Variable | Color |
+| --- | --- | --- |
+| Main background | `--color-page` | `#4618AC` |
+| Main header | `--color-header` | `#4618AC` |
+| Navigation bar | `--color-nav` | `#341281` |
+| Footer | `--color-footer` | `#321279` |
+| Product cards and dark inputs | `--color-card` | `#1F0A4D` |
+| Filters and secondary surfaces | `--color-panel` | `#5725CC` |
+| Primary buttons | `--color-yellow` | `#FAD318` |
+| Primary text | `--color-text` | `#FFFFFF` |
+| Secondary text | `--color-muted` | `#D1C4E9` |
+| Borders/secondary accents | `--color-border`, `--color-accent` | `#A182E8` |
+| Success border/large confirmation heading | `--color-success` | `#23C299` |
+
+The header shares the page background; navigation has its own variable and background so it remains visibly separate. The footer keeps its previous color, and the border variable aliases the accent. Gradients, shadows and hover fills derive from these variables with CSS `color-mix`; the primary hover is a lighter yellow. Readable error/warning colors remain distinct semantic variables. The select chevron is an embedded SVG using the same secondary-text color.
+
+White and secondary text reach at least 8.26:1 and 5.03:1 respectively against the solid purple surfaces. Yellow buttons use dark card-colored text (11.91:1). Accent text is used on dark cards (5.69:1), rather than small text on the brighter panels. Success green on a panel reaches 3.64:1, so it is used for the border and bold 24px confirmation heading; supporting text stays in the secondary-text color. Focus outlines and existing reduced-motion behavior remain available.
+
+Banners keep their layout and local geometric art. Headings use balanced wrapping, less compressed line height and restrained letter spacing. The final adjustments reduce the desktop featured minimum from 426px to 396px, tablet from 310px to 290px and mobile from 300px to 280px; smaller side-banner padding also reduces the height when content determines it. Heights remain flexible to avoid clipping copy or buttons. A dark palette-derived overlay keeps text readable over the artwork.
+
+Promotional copy is more natural: “Find your next adventure”, “Discover great deals” and “Give the gift of choice”, with shorter subtitles. It still comes exclusively from the banners endpoint. The repeatable seed refreshes only title/subtitle pairs matching the original defaults, preserving custom copy, links, images, activation flags and purchase data. Run `php backend/database/initialize.php` locally to apply it; the normal deployment script already does this on the server after backing up SQLite. The footer and checkout retain their demo/no-real-payment notices.
+
+Product cards keep their 3:4 image frames and existing responsive grid. Platform and title fields reserve two lines, region rows have a consistent minimum height, and prices remain anchored at the bottom. This aligns mixed game/gift-card cards without changing their metadata or formatting. Homepage and Store use the same component. Product details and cart continue reading the same API `image_path`; unchanged paths work with both existing and freshly seeded databases.
+
 ## Components and responsibilities
 
 | File | Purpose |
@@ -92,6 +122,14 @@ The implementation includes a labelled search form, semantic navigation/main/foo
 The API test script now captures headers with [`http_get_last_response_headers()`](https://www.php.net/manual/en/function.http-get-last-response-headers.php). PHP added it in 8.4; it replaces the predefined variable deprecated in 8.5. There is no version-specific fallback or suppressed deprecation warning. The HTTP test suite passed under PHP 8.4.28 and PHP 8.5.13 with full error reporting and no warnings/deprecations.
 
 ## Verification
+
+For the November 29 visual update, lint, all 16 frontend tests, the production build and the isolated database/API/authentication/checkout suites passed under local PHP 8.4.28. The public API suite also passed all 107 checks with HTTP routing, and the checkout suite passed all 84 checks including concurrent processes and rollback. No PHP code or dependency changed in this update.
+
+Existing browser regression checks passed for homepage section states, Store filtering/search/navigation, all 20 product details, authentication, cart and purchase flows. Additional production-preview checks verified the requested palette, contrast samples, aligned card metadata/prices, consistent 3:4 frames and unclipped banner actions at 320, 375, 540, 800, 1100 and 1440px. Desktop/mobile screenshots were inspected. Simulated checkout, confirmations, key copying, order history and recovery passed against both development and production-preview builds using fresh isolated databases.
+
+All 20 asset URLs loaded from the production output. A read-only check also verified that every image path in the existing application database exists in both source and build. For the final banner-copy adjustment, a private SQLite backup was made before applying initialization locally. A complete comparison across all ten tables confirmed that only the intended default banner text changed; repeated initialization made no further changes. Generated builds, backups, screenshots, browser tools and disposable fixtures remain ignored by Git.
+
+Final-adjustment verification also passed lint, the 16 frontend tests, the production build and all four PHP regression suites. Database tests under PHP 8.4 and 8.5 cover the legacy banner refresh, repeatability and preservation of custom titles/subtitles and populated purchase data. Production-preview browser checks confirmed the exact rendered header/navigation/yellow colors, shorter banners, API-provided natural copy, footer notice, responsive layouts, homepage states/navigation and the simulated checkout flow with its disclaimer. No additional artwork research was performed.
 
 From the repository root with the development environment loaded:
 

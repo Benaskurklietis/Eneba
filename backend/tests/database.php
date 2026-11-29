@@ -139,6 +139,34 @@ try {
     check($database->query('SELECT product_name_snapshot FROM order_items WHERE id = 1')->fetchColumn() === 'Cyberpunk 2077'
         && (int) $database->query('SELECT purchase_price_cents FROM order_items WHERE id = 1')->fetchColumn() === 4499, 'purchase snapshots survive catalog and price edits');
 
+    // Simulate the original banner copy in a populated installation. Only its
+    // title/subtitle may change; inactive flags, links and purchase data must survive.
+    $legacyCopy = [
+        [1, 'Find your next adventure', 'Explore our demo game collection across PC and consoles.'],
+        [2, 'Discover demo deals', 'Compare fictional seller offers and find a price that suits you.'],
+        [3, 'A digital gift for every player', 'Browse demo EUR gift cards for popular gaming platforms.'],
+    ];
+    $setCopy = $database->prepare('UPDATE banners SET title = ?, subtitle = ? WHERE id = ?');
+    foreach ($legacyCopy as [$id, $title, $subtitle]) {
+        $setCopy->execute([$title, $subtitle, $id]);
+    }
+    $expectedRefresh = snapshot($database);
+    foreach ($expectedRefresh['banners'] as $index => &$banner) {
+        $banner['title'] = $firstSeed['banners'][$index]['title'];
+        $banner['subtitle'] = $firstSeed['banners'][$index]['subtitle'];
+    }
+    unset($banner);
+    initializeDatabase($database);
+    check(snapshot($database) === $expectedRefresh, 'legacy banner refresh changes only promotional copy and preserves populated marketplace data');
+    initializeDatabase($database);
+    check(snapshot($database) === $expectedRefresh, 'banner refresh is repeatable without further changes');
+
+    $setCopy->execute(['Custom headline', $legacyCopy[1][2], 2]);
+    $setCopy->execute([$legacyCopy[2][1], 'Custom promotional subtitle', 3]);
+    $customCopy = snapshot($database);
+    initializeDatabase($database);
+    check(snapshot($database) === $customCopy, 'banner refresh preserves custom titles and custom subtitles');
+
     // Make an independent fixture fail halfway through the seed. The earlier
     // product inserts must roll back, and the pre-existing data must survive.
     $broken = getDatabase(':memory:');
