@@ -78,7 +78,7 @@ export default function CartPage() {
           {message && <p className="cart-warning" role="alert">{message}</p>}
           <button className="button button-primary" disabled={!valid || checking || pending > 0 || proceeding} onClick={proceed}>{proceeding ? 'Checking cart…' : 'Proceed to checkout'}</button>
           <button className="button button-secondary" disabled={checking || proceeding} onClick={() => { setMessage(''); refresh() }}>Refresh cart</button>
-          <p className="cart-summary-note">You’ll need to log in to continue. Checkout processing is coming later.</p>
+          <p className="cart-summary-note">Sign in at checkout to complete your simulated purchase. No money will be charged.</p>
         </aside>
       </div>}
   </div>

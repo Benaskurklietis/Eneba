@@ -61,6 +61,7 @@ export default function StorePage() {
               : <FilterSidebar options={options} parameters={parameters} onChange={changeOptions} onClear={clearOptions} />}
         </aside>
         <section id="store-results" className="store-results" aria-label="Product catalog" aria-busy={catalog.status === 'loading'}>
+          <h2 className="sr-only">Products</h2>
           <div className="catalog-toolbar"><p className="result-count" role="status">{count}</p>
             <label className="sort-control" htmlFor="catalog-sort">Sort by<select id="catalog-sort" value={selectedSort} onChange={(event) => changeOptions({ sort: event.target.value })}>
               {!sortOptions.some(([value]) => value === selectedSort) && <option value={selectedSort}>Invalid sort</option>}

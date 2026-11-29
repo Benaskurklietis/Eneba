@@ -56,7 +56,7 @@ function apiExceptionResponse(Throwable $error): array
     }
     error_log((string) $error);
     return $error instanceof PDOException
-        ? apiError(503, 'database_unavailable', 'Database unavailable. Check the PHP server terminal.')
+        ? apiError(503, 'database_unavailable', 'The service is temporarily unavailable. Please try again later.')
         : apiError(500, 'internal_error', 'An unexpected server error occurred.');
 }
 

@@ -8,6 +8,8 @@ The November 29 visual update applies the requested purple/yellow palette across
 
 The assignment prioritizes a few well-implemented features. Each homepage section independently fetches its own backend service; product, price and promotional content is not hardcoded into React. See [the frontend guide](docs/frontend.md) for components and interaction states, and [the database design](docs/database.md) for the section sources.
 
+The [final project review](docs/final-review.md) records the requirement assessment, code/security findings, fixes, tests and remaining limits. **Before submission:** publish the reviewed changes, enable alwaysdata's **Force HTTPS usage** setting, and verify HTTPS redirects and the new framing-protection headers. The November 29 read-only deployment check found that plain HTTP was still served without redirection. HTTPS availability and Secure cookies alone do not protect a login form opened over HTTP.
+
 Final submission must include:
 
 - GitHub repository: [Benaskurklietis/Eneba](https://github.com/Benaskurklietis/Eneba) (configured remote; local changes still need to be committed and pushed).
@@ -357,6 +359,17 @@ The repository is cloned at `~/marketplace`. Keep the alwaysdata site type as **
 
 ```apache
 DirectoryIndex index.html
+
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "DENY"
+    Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "same-origin"
+    <Files "index.html">
+        Header always set Cache-Control "no-cache"
+    </Files>
+</IfModule>
+
 RewriteEngine On
 
 RewriteRule ^api(/.*)?$ index.php [L,QSA]
@@ -371,6 +384,17 @@ Apache serves `index.html` at the homepage. `/api` requests go to PHP before the
 Only `.htaccess` and `index.php` in `backend/public/` are tracked source files. The frontend build in `frontend/dist/`, its published copies in `backend/public/`, installed dependencies, SQLite data and backups are ignored by Git. Source images under `frontend/public/images/` stay tracked. Private PHP source, SQL, tests, scripts, `backend/storage/app.sqlite` and `backend/backups/` stay outside the public directory.
 
 No SSH password, private key, token or hosting credential is needed in the script or repository. Use your existing SSH connection and server Git authentication. The Vite proxy remains development-only; in production React calls the same-origin `/api` paths through Apache. No frontend API URL or secret configuration needs to be embedded in the build.
+
+The response headers prevent framing, restrict embedded objects/base URLs, avoid cross-origin referrers and require HTML revalidation after updates. Apache's `mod_headers` configuration is guarded by `IfModule`; verify the headers on the actual server after pulling. Vite preview does not execute `.htaccess`. See [Apache's Header directive](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header) and [MDN's frame-ancestors documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors).
+
+In alwaysdata, open **Web → Sites → your site → SSL**, enable **Force HTTPS usage**, and save. This is a hosting-panel setting; the deployment script does not change the account configuration. It avoids making assumptions about TLS termination in Apache rewrite rules. alwaysdata documents this setting in its [HTTPS redirect documentation](https://help.alwaysdata.com/en/docs/web-hosting/sites/ssl-tls/redirect-http-to-https/). Then check from a terminal:
+
+```bash
+curl -I http://benasmarketplace.alwaysdata.net/login
+curl -I https://benasmarketplace.alwaysdata.net/
+```
+
+The HTTP request must redirect to HTTPS. The HTTPS document must include `X-Frame-Options: DENY` and the configured `Content-Security-Policy`. Recheck a direct React URL, the health endpoint and a simulated purchase after deployment. Do not enter a password on the HTTP URL while redirect enforcement remains pending.
 
 ### Legacy manual deployments: adopt the tracked .htaccess once
 

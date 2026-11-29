@@ -24,6 +24,8 @@ No external auth service/package was added. Public catalog connections remain `q
 
 All routes reject query parameters. POST routes require `Content-Type: application/json`, a JSON object of at most 4096 bytes, the session cookie and `X-CSRF-Token`. Unknown account fields are rejected. JSON errors use the existing `error.code`, `error.message` and optional `error.details` envelope. All responses are `Cache-Control: no-store`.
 
+Production must enforce HTTPS at the hosting layer, including the login/register documents. The final review found that the deployed HTTP URL was still served without redirection, despite cookies already being Secure. Enable alwaysdata's **Force HTTPS usage** and verify the redirect before submission; see the root README. This setting is separate from cookie flags and CSRF validation.
+
 | Method / route | Request | Success |
 | --- | --- | --- |
 | `GET /api/auth/me` | No body | 200, `data.user`; 401 when signed out or expired |

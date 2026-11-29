@@ -131,6 +131,8 @@ All 20 asset URLs loaded from the production output. A read-only check also veri
 
 Final-adjustment verification also passed lint, the 16 frontend tests, the production build and all four PHP regression suites. Database tests under PHP 8.4 and 8.5 cover the legacy banner refresh, repeatability and preservation of custom titles/subtitles and populated purchase data. Production-preview browser checks confirmed the exact rendered header/navigation/yellow colors, shorter banners, API-provided natural copy, footer notice, responsive layouts, homepage states/navigation and the simulated checkout flow with its disclaimer. No additional artwork research was performed.
 
+The final project review corrected disabled-pagination contrast, added the missing Store results heading, corrected purchase/key heading levels and removed an unsupported name from the focusable key code element. Their existing visual styling is retained. Obsolete “checkout coming later” messages now describe the implemented simulated flow. Browser theme color matches the main purple. See [final-review.md](final-review.md) for accessibility scan scope and remaining deployment actions.
+
 From the repository root with the development environment loaded:
 
 ```powershell
